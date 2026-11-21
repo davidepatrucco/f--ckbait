@@ -331,10 +331,28 @@ async function getServerLimits() {
     }
 }
 
+// L'URL dei sottotitoli arriva dalla pagina: senza questo controllo una pagina
+// ostile farebbe leggere all'estensione servizi della rete locale (router, NAS,
+// localhost). Si controlla il nome host scritto; un dominio pubblico che punta a
+// un IP privato resta possibile, ma richiede un DNS apposta.
+function isPrivateHost(raw) {
+    let h;
+    try { h = new URL(raw).hostname.toLowerCase().replace(/^\[|\]$/g, ''); } catch (e) { return true; }
+    if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal') || !h.includes('.') && !h.includes(':')) return true;
+    const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    if (m) {
+        const [a, b] = [Number(m[1]), Number(m[2])];
+        return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+            || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+    }
+    if (h.includes(':')) return h === '::1' || h === '::' || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith('::ffff:');
+    return false;
+}
+
 async function fetchCaptions(request, sendResponse) {
     try {
         const url = request.trackUrl;
-        if (!url || !/^https?:\/\//i.test(url)) {
+        if (!url || !/^https?:\/\//i.test(url) || isPrivateHost(url)) {
             sendResponse({ success: false, code: 'INVALID_TRACK_URL' });
             return;
         }

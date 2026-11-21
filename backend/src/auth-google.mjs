@@ -2,7 +2,7 @@
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { SecretsManager } from './secrets.mjs';
-import { getUserByEmail, createUser, updateLastLogin } from './dynamodb.mjs';
+import { getUserByEmail, createUser, updateLastLogin, dropPasswordLogin } from './dynamodb.mjs';
 import { getEntitlement } from './auth.mjs';
 import { DEFAULT_BRAND } from './brands.mjs';
 import * as jose from 'jose';
@@ -137,6 +137,12 @@ export async function handleGoogleAuth(event) {
             console.log('[AUTH] Utente creato:', user.id);
         } else {
             console.log('[AUTH] Utente esistente:', user.id);
+            if (user.password_hash) {
+                // Niente login se la rimozione fallisce: meglio un errore che lasciare
+                // aperta una password scelta da chi non possiede la casella.
+                await dropPasswordLogin(user.id);
+                console.log('[AUTH] Password rimossa: account ora solo Google');
+            }
             // Aggiorna info utente
             user.name = name;
             user.picture = picture;

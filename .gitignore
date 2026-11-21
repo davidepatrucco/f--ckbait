@@ -64,3 +64,11 @@ qa/.i18n-builds/
 
 # taste-skill: direzione, schermate e misure locali
 .taste-skill/
+
+# File di lavoro locali nella radice: mai da committare (risposte API, token di prova, zip vecchi)
+/body.json
+/out_*.json
+/debug-token*.js
+/lemon.txt
+/memory.md
+/lemonsqueezer-*.zip

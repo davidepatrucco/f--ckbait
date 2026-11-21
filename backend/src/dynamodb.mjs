@@ -123,6 +123,19 @@ export async function createUser(userdata) {
 /**
  * Aggiorna ultimo login dell'utente
  */
+// Accesso Google su un account creato con email+password: Google ha appena provato
+// che la casella e' di chi entra, la password no (la registrazione non verifica
+// l'email). Si toglie la password, cosi' chi avesse pre-registrato l'indirizzo di
+// un altro perde l'accesso. Il titolare entra con Google o reimposta la password.
+export async function dropPasswordLogin(userId) {
+    await docClient.send(new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: { id: userId },
+        UpdateExpression: 'REMOVE password_hash, password_salt SET auth_provider = :g',
+        ExpressionAttributeValues: { ':g': 'google' }
+    }));
+}
+
 export async function updateLastLogin(userId) {
     try {
         const command = new UpdateCommand({

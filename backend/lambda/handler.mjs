@@ -1094,7 +1094,8 @@ export async function trendingDomainsHandler(event) {
             return createResponse(405, { error: 'Metodo non supportato. Usa GET.' });
         }
 
-        // Endpoint pubblico - no auth required
+        // Solo admin: fa uno Scan dell'intera tabella analytics e mostra i domini di tutti gli utenti.
+        if (!(await dashboardAuthorized(event))) return createResponse(401, { error: 'Non autorizzato', code: 'AUTH_REQUIRED' });
         const days = parseInt(event.queryStringParameters?.days || '7', 10);
         const limit = parseInt(event.queryStringParameters?.limit || '20', 10);
         
@@ -1136,8 +1137,9 @@ export async function cacheStatsHandler(event) {
             return createResponse(405, { error: 'Metodo non supportato. Usa GET.' });
         }
 
-        // Richiede autenticazione admin (per ora qualsiasi utente autenticato)
-        const user = await requireAuth(event);
+        // Solo admin (chiave, cookie o JWT admin): un utente qualsiasi non deve vedere la cache.
+        if (!(await dashboardAuthorized(event))) return createResponse(401, { error: 'Non autorizzato', code: 'AUTH_REQUIRED' });
+        const user = { email: 'admin' };
         
         const stats = await getCacheStats();
         
@@ -1173,8 +1175,9 @@ export async function cleanCacheHandler(event) {
             return createResponse(405, { error: 'Metodo non supportato. Usa POST.' });
         }
 
-        // Richiede autenticazione admin
-        const user = await requireAuth(event);
+        // Solo admin: la pulizia costa letture/scritture DynamoDB.
+        if (!(await dashboardAuthorized(event))) return createResponse(401, { error: 'Non autorizzato', code: 'AUTH_REQUIRED' });
+        const user = { email: 'admin' };
         
         const result = await cleanExpiredCache();
         

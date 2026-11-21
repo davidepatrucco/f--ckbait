@@ -220,6 +220,22 @@ function extractTitleFromHtml(html) {
  * @param {string} url - URL da cui estrarre il contenuto
  * @returns {Promise<{text: string, title: string}>} - Contenuto estratto
  */
+// Il timeout copre anche il download del corpo, e il corpo ha un tetto: una pagina
+// infinita o enorme non deve tenere occupata la Lambda ne' riempirne la memoria.
+const MAX_BODY_BYTES = parseInt(process.env.FETCH_MAX_BYTES || String(25 * 1024 * 1024), 10);
+async function readCapped(response, maxBytes) {
+    const len = Number(response.headers.get('content-length') || 0);
+    if (len > maxBytes) throw new Error('TOO_LONG: contenuto troppo grande');
+    if (!response.body) return Buffer.alloc(0);
+    const chunks = []; let total = 0;
+    for await (const chunk of response.body) {
+        total += chunk.length;
+        if (total > maxBytes) throw new Error('TOO_LONG: contenuto troppo grande');
+        chunks.push(Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+}
+
 export async function fetchWebContent(url) {
     try {
         // Valida URL
@@ -260,9 +276,8 @@ export async function fetchWebContent(url) {
             signal: controller.signal
         });
         
-        clearTimeout(timeoutId);
-        
         if (!response.ok) {
+            clearTimeout(timeoutId);
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
         
@@ -271,7 +286,8 @@ export async function fetchWebContent(url) {
         // PDF: estrazione testo dedicata (report/paper pubblici). Ramo prima del check HTML.
         const isPdf = contentType.includes('application/pdf') || /\.pdf($|\?)/i.test(validUrl.pathname + validUrl.search);
         if (isPdf) {
-            const buf = Buffer.from(await response.arrayBuffer());
+            const buf = await readCapped(response, MAX_BODY_BYTES);
+            clearTimeout(timeoutId);
             const pdfText = await extractPdfText(buf);
             if (!pdfText || pdfText.length < 50) {
                 throw new Error('PDF senza testo estraibile (probabile scansione/immagine).');
@@ -288,7 +304,8 @@ export async function fetchWebContent(url) {
         
     // Ottieni il contenuto (misura tempi)
     const t0 = Date.now();
-    const html = await response.text();
+    const html = (await readCapped(response, MAX_BODY_BYTES)).toString('utf8');
+    clearTimeout(timeoutId);
     const t1 = Date.now();
     console.log(`Fetched ${html.length} characters of HTML (download time: ${t1 - t0} ms)`);
         

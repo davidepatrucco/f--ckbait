@@ -76,10 +76,12 @@ const fmt = (v, s='') => (v===null||v===undefined) ? '<span class="muted">—</s
   if(k){ localStorage.setItem('adm_key',k); u.searchParams.delete('key'); history.replaceState(null,'',u.toString()); }
 })();
 function key(){ return localStorage.getItem('adm_key')||''; }
-function kv(k,v){ return '<div class="kv"><span class="muted">'+k+'</span><b>'+v+'</b></div>'; }
+// k e le stringhe dai dati (brand, codici errore) arrivano da input utente: sempre escapate.
+const escH=(v)=>String(v).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function kv(k,v){ return '<div class="kv"><span class="muted">'+escH(k)+'</span><b>'+(typeof v==='number'||String(v).startsWith('<span class="muted">')?v:escH(v))+'</b></div>'; }
 function block(title, m){
   const a=m.acquisition,e=m.engagement,r=m.retention,mo=m.money;
-  return '<div class="card"><h3>'+title+'</h3>'+
+  return '<div class="card"><h3>'+escH(title)+'</h3>'+
     '<div class="grid" style="margin:0">'+
     '<div>'+kv('Install',a.installs)+kv('Open',a.opens)+kv('Login',a.logins)+kv('First-summary users',a.firstSummaryUsers)+kv('Activation %',fmt(a.activationPct,'%'))+'</div>'+
     '<div>'+kv('Summaries',e.summaries)+kv('Active users',e.activeUsers)+kv('Summaries/User',e.summariesPerUser)+kv('Repeat %',fmt(e.repeatPct,'%'))+'</div>'+
@@ -105,7 +107,7 @@ async function load(){
     for(const c of data.comparison){ const o=document.createElement('option'); o.value=o.textContent=c.brand; $('brand').appendChild(o); }
   }
   const tb=$('cmp').querySelector('tbody'); tb.innerHTML='';
-  for(const c of (data.comparison||[])){ tb.innerHTML+='<tr><td>'+c.brand+'</td><td>'+fmt(c.activationPct)+'</td><td>'+fmt(c.d7)+'</td><td>'+c.summariesPerUser+'</td><td>'+fmt(c.paidPct)+'</td><td>'+c.costPerUser+'</td></tr>'; }
+  for(const c of (data.comparison||[])){ tb.innerHTML+='<tr><td>'+escH(c.brand)+'</td><td>'+fmt(c.activationPct)+'</td><td>'+fmt(c.d7)+'</td><td>'+escH(c.summariesPerUser)+'</td><td>'+fmt(c.paidPct)+'</td><td>'+escH(c.costPerUser)+'</td></tr>'; }
   const bl=$('blocks'); bl.innerHTML='';
   if(data.brands){ bl.innerHTML+=block('All (portfolio)',data.all); for(const b of Object.keys(data.brands)) bl.innerHTML+=block(b,data.brands[b]); }
   else if(data.metrics){ bl.innerHTML+=block(data.brand,data.metrics); }
