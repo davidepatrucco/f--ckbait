@@ -195,6 +195,7 @@ Resources:
           USERS_TABLE_NAME: !Ref UsersTable
           SUBSCRIPTIONS_TABLE_NAME: !Ref SubscriptionsTable
           PAYMENTS_TABLE_NAME: !Ref PaymentsTable
+          ANALYTICS_TABLE_NAME: !Ref AnalyticsTable
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
@@ -204,6 +205,9 @@ Resources:
             TableName: !Ref PaymentsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref PaymentSessionsTable
+        # Il webhook registra gli eventi di pagamento (funnel): solo scrittura.
+        - DynamoDBWritePolicy:
+            TableName: !Ref AnalyticsTable
         - SSMParameterReadPolicy:
             ParameterName: !Sub 'reading-intelligence/${Environment}/*'
       FunctionUrlConfig:
