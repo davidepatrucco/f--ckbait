@@ -52,6 +52,26 @@ const STALE_AFTER_MS = TRANSCRIPTION_LIMITS.staleAfterMs;
 // atomico lato DynamoDB: oltre il limite la condizione fallisce e basta.
 const slotKey = (userId) => `slots#${userId}`;
 
+// --- Minuti trascritti nel mese (UTC) ------------------------------------------
+// Contatore per utente e mese su una riga dedicata (niente userId: non deve
+// comparire tra i job dell'indice). I job scadono in 24h, il contatore no: dura
+// 40 giorni. Si legge prima di iniziare, si incrementa a lavoro finito.
+const monthKey = (userId, d = new Date()) => `minutes#${userId}#${d.toISOString().slice(0, 7)}`;
+export async function getMonthlyMinutes(userId) {
+    const res = await doc.send(new GetCommand({ TableName: TABLE, Key: { jobId: monthKey(userId) } }));
+    return Number(res.Item?.minutes) || 0;
+}
+export async function addMonthlyMinutes(userId, minutes) {
+    if (!userId || !(minutes > 0)) return;
+    await doc.send(new UpdateCommand({
+        TableName: TABLE,
+        Key: { jobId: monthKey(userId) },
+        UpdateExpression: 'ADD minutes :m SET #ttl = :ttl',
+        ExpressionAttributeNames: { '#ttl': 'ttl' },
+        ExpressionAttributeValues: { ':m': Math.ceil(minutes), ':ttl': Math.floor(Date.now() / 1000) + 40 * 24 * 3600 }
+    }));
+}
+
 // Prova a prendere un posto. Ritorna true se riservato, false se non ci sono posti.
 export async function reserveSlot(userId, max = MAX_ACTIVE_JOBS) {
     try {

@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { toFile } from 'openai';
 import { getOpenAIClient } from '../src/openai.mjs';
 import { assertPublicUrl } from '../src/web-fetcher.mjs';
-import { updateJob, claimJob, releaseSlot, JOB_STATUS } from '../src/transcribe-jobs.mjs';
+import { updateJob, claimJob, releaseSlot, addMonthlyMinutes, JOB_STATUS } from '../src/transcribe-jobs.mjs';
 import { materializePlaylist, looksLikePlaylist } from '../src/hls-guard.mjs';
 import { MEDIA_LIMITS } from '../src/policy.mjs';
 import { applyOverrides } from '../src/policy.mjs';
@@ -233,6 +233,8 @@ export async function handler(event) {
             durationSeconds: audioSeconds,
             minutesUsed: Math.max(1, Math.ceil(audioSeconds / 60))
         });
+        await addMonthlyMinutes(event?.userId, Math.max(1, Math.ceil(audioSeconds / 60)))
+            .catch((e) => console.error('conteggio minuti mensili fallito:', e?.message));
         return { ok: true, chunks: files.length, characters: transcript.length, ...coverage };
     } catch (error) {
         console.error('transcribe-worker error:', error?.code || '', error?.message);

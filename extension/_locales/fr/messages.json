@@ -419,6 +419,9 @@
   "err_transcribe_minutes_limit": {
     "message": "Limite quotidienne de minutes de transcription atteinte. Réessayez demain."
   },
+  "err_transcribe_monthly_limit": {
+    "message": "Vous avez utilisé les minutes vidéo de ce mois. Le compteur repart le 1er du mois."
+  },
   "popup_terms": {
     "message": "Conditions"
   },

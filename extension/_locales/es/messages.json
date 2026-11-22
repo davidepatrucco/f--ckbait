@@ -419,6 +419,9 @@
   "err_transcribe_minutes_limit": {
     "message": "Límite diario de minutos de transcripción alcanzado. Inténtalo mañana."
   },
+  "err_transcribe_monthly_limit": {
+    "message": "Has usado los minutos de vídeo de este mes. El contador se reinicia el día 1 del mes."
+  },
   "popup_terms": {
     "message": "Términos"
   },

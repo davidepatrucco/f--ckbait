@@ -40,3 +40,15 @@ test('nuovo utente Google con email gia\' cancellata: zero prove', () => {
     const src = readFileSync(new URL('../src/auth-google.mjs', import.meta.url), 'utf8');
     assert.match(src, /hasUsedTrial\(email\)[\s\S]{0,60}trialRemaining: 0/);
 });
+
+test('video: tetto mensile di minuti su entrambi i percorsi e conteggio a fine lavoro', async () => {
+    const { TRANSCRIPTION_LIMITS } = await import('../src/policy.mjs');
+    assert.equal(TRANSCRIPTION_LIMITS.maxMinutesPerMonth, 300);
+    const h = readFileSync(new URL('../lambda/handler.mjs', import.meta.url), 'utf8');
+    assert.equal((h.match(/monthMinutes >= TRANSCRIPTION_LIMITS\.maxMinutesPerMonth/g) || []).length, 2, 'sincrono e asincrono');
+    assert.match(h, /await addMonthlyMinutes\(user\.id,/, 'il sincrono conta i minuti');
+    const w = readFileSync(new URL('../lambda/transcribe-worker.mjs', import.meta.url), 'utf8');
+    assert.match(w, /await addMonthlyMinutes\(event\?\.userId,/, 'il worker conta i minuti');
+    const c = readFileSync(new URL('../../extension/content.js', import.meta.url), 'utf8');
+    assert.match(c, /TRANSCRIBE_MONTHLY_LIMIT: 'err_transcribe_monthly_limit'/);
+});

@@ -419,6 +419,9 @@
   "err_transcribe_minutes_limit": {
     "message": "Tageslimit für Transkriptionsminuten erreicht. Versuchen Sie es morgen erneut."
   },
+  "err_transcribe_monthly_limit": {
+    "message": "Du hast die Videominuten dieses Monats aufgebraucht. Der Zähler startet am Monatsersten neu."
+  },
   "popup_terms": {
     "message": "Nutzungsbedingungen"
   },

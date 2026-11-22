@@ -54,7 +54,10 @@ export const TRANSCRIPTION_LIMITS = {
     ffmpegTimeoutMs: num('FFMPEG_TIMEOUT_MS', 8 * 60 * 1000),
     // Tetto sui MINUTI trascritti al giorno. I limiti su job concorrenti e job/giorno
     // non vincolano la durata: 20 job da 3 ore restano ~20$/giorno per utente.
-    maxMinutesPerDay: num('MAX_TRANSCRIBE_MINUTES_PER_DAY', 120)
+    maxMinutesPerDay: num('MAX_TRANSCRIBE_MINUTES_PER_DAY', 120),
+    // Tetto MENSILE: col prezzo a 1,99 EUR il margine regge fino a ~300 minuti
+    // (~0,90 USD a 0,003 USD/min). Il tetto giornaliero da solo arrivava a 3.600/mese.
+    maxMinutesPerMonth: num('MAX_TRANSCRIBE_MINUTES_PER_MONTH', 300)
 };
 
 // --- Limiti tecnici -----------------------------------------------------------
@@ -153,6 +156,7 @@ const OVERRIDE_TARGETS = {
     'transcription.maxActiveJobs': (v) => { TRANSCRIPTION_LIMITS.maxActiveJobs = v; },
     'transcription.maxJobsPerDay': (v) => { TRANSCRIPTION_LIMITS.maxJobsPerDay = v; },
     'transcription.maxMinutesPerDay': (v) => { TRANSCRIPTION_LIMITS.maxMinutesPerDay = v; },
+    'transcription.maxMinutesPerMonth': (v) => { TRANSCRIPTION_LIMITS.maxMinutesPerMonth = v; },
     'content.tooLongChars': (v) => { CONTENT_LIMITS.tooLongChars = v; },
     'content.maxTextChars': (v) => { CONTENT_LIMITS.maxTextChars = v; },
     'content.maxPdfPages': (v) => { CONTENT_LIMITS.maxPdfPages = v; },
@@ -178,6 +182,7 @@ function currentValue(key) {
         case 'transcription.maxActiveJobs': return TRANSCRIPTION_LIMITS.maxActiveJobs;
         case 'transcription.maxJobsPerDay': return TRANSCRIPTION_LIMITS.maxJobsPerDay;
         case 'transcription.maxMinutesPerDay': return TRANSCRIPTION_LIMITS.maxMinutesPerDay;
+        case 'transcription.maxMinutesPerMonth': return TRANSCRIPTION_LIMITS.maxMinutesPerMonth;
         case 'content.tooLongChars': return CONTENT_LIMITS.tooLongChars;
         case 'content.maxTextChars': return CONTENT_LIMITS.maxTextChars;
         case 'content.maxPdfPages': return CONTENT_LIMITS.maxPdfPages;

@@ -5,9 +5,9 @@ import { validateSubscription } from '../src/subscription.mjs';
 import { checkRateLimit, checkWindowLimit } from '../src/rate-limit.mjs';
 import { fetchWebContent, assertPublicUrl, extractPdfText } from '../src/web-fetcher.mjs';
 import { transcribeMedia } from '../src/transcribe.mjs';
-import { CONTENT_LIMITS, PLAN_POLICY, publicLimits, applyOverrides, effectiveValues, POLICY_STATE, PREMIUM_DAILY_CAP, ANALYTICS_EVENTS_PER_IP_PER_MINUTE } from '../src/policy.mjs';
+import { CONTENT_LIMITS, PLAN_POLICY, publicLimits, applyOverrides, effectiveValues, POLICY_STATE, PREMIUM_DAILY_CAP, ANALYTICS_EVENTS_PER_IP_PER_MINUTE, TRANSCRIPTION_LIMITS } from '../src/policy.mjs';
 import { CONFIG_SCHEMA, validateConfig, checkConsistency, readActiveConfig, writeConfig, listConfigVersions } from '../src/config-store.mjs';
-import { createJob, getJob, updateJob, publicJobView, countUserJobs, reserveSlot, releaseSlot, MAX_ACTIVE_JOBS, MAX_JOBS_PER_DAY, MAX_MINUTES_PER_DAY } from '../src/transcribe-jobs.mjs';
+import { createJob, getJob, updateJob, publicJobView, countUserJobs, reserveSlot, releaseSlot, getMonthlyMinutes, addMonthlyMinutes, MAX_ACTIVE_JOBS, MAX_JOBS_PER_DAY, MAX_MINUTES_PER_DAY } from '../src/transcribe-jobs.mjs';
 import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 
 // Client Lambda per invocare il worker di trascrizione (InvocationType Event).
@@ -1516,6 +1516,13 @@ export async function transcribeHandler(event) {
             if (minutes >= MAX_MINUTES_PER_DAY) {
                 return createResponse(429, { error: 'Limite giornaliero di minuti trascritti raggiunto.', code: 'TRANSCRIBE_MINUTES_LIMIT', minutes });
             }
+            const monthMinutes = await getMonthlyMinutes(user.id);
+            if (monthMinutes >= TRANSCRIPTION_LIMITS.maxMinutesPerMonth) {
+                return createResponse(429, {
+                    error: `Hai usato i ${TRANSCRIPTION_LIMITS.maxMinutesPerMonth} minuti di video di questo mese. Il conteggio riparte il primo del mese.`,
+                    code: 'TRANSCRIBE_MONTHLY_LIMIT', minutes: monthMinutes
+                });
+            }
             if (last24h >= MAX_JOBS_PER_DAY) {
                 return createResponse(429, { error: 'Limite giornaliero di trascrizioni raggiunto.', code: 'TRANSCRIBE_DAILY_LIMIT' });
             }
@@ -1540,6 +1547,8 @@ export async function transcribeHandler(event) {
                     minutesUsed: Math.max(1, Math.ceil((durationSeconds || 0) / 60))
                 }).catch(() => {});
             }
+            await addMonthlyMinutes(user.id, Math.max(1, Math.ceil((durationSeconds || 0) / 60)))
+                .catch((e) => console.error('conteggio minuti mensili fallito:', e?.message));
             if (slotHeld) await releaseSlot(user.id);
             return createResponse(200, { transcript: text, model, code: 'OK' });
         } catch (err) {
@@ -1622,6 +1631,13 @@ export async function transcribeJobStartHandler(event) {
             }
             if (minutes >= MAX_MINUTES_PER_DAY) {
                 return createResponse(429, { error: 'Limite giornaliero di minuti trascritti raggiunto.', code: 'TRANSCRIBE_MINUTES_LIMIT', minutes });
+            }
+            const monthMinutes = await getMonthlyMinutes(user.id);
+            if (monthMinutes >= TRANSCRIPTION_LIMITS.maxMinutesPerMonth) {
+                return createResponse(429, {
+                    error: `Hai usato i ${TRANSCRIPTION_LIMITS.maxMinutesPerMonth} minuti di video di questo mese. Il conteggio riparte il primo del mese.`,
+                    code: 'TRANSCRIBE_MONTHLY_LIMIT', minutes: monthMinutes
+                });
             }
             if (last24h >= MAX_JOBS_PER_DAY) {
                 return createResponse(429, {

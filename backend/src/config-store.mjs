@@ -29,6 +29,7 @@ export const CONFIG_SCHEMA = {
     'transcription.maxActiveJobs': { type: 'int', min: 1, max: 10, description: 'Trascrizioni contemporanee per utente' },
     'transcription.maxJobsPerDay': { type: 'int', min: 1, max: 500, description: 'Trascrizioni al giorno per utente' },
     'transcription.maxMinutesPerDay': { type: 'int', min: 1, max: 6000, description: 'Minuti trascritti al giorno per utente' },
+    'transcription.maxMinutesPerMonth': { type: 'int', min: 1, max: 100000, description: 'Minuti trascritti al mese per utente' },
     'content.tooLongChars': { type: 'int', min: 1000, max: 1000000, description: 'Oltre questa lunghezza il contenuto è rifiutato' },
     'content.maxTextChars': { type: 'int', min: 500, max: 1000000, description: 'Caratteri effettivamente riassunti' },
     'content.maxPdfPages': { type: 'int', min: 1, max: 2000, description: 'Pagine massime di un PDF' },
