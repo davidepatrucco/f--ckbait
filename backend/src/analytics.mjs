@@ -1,7 +1,7 @@
 // analytics.mjs - Gestione analytics e metriche
 
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand, QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, QueryCommand, ScanCommand, BatchWriteCommand } from '@aws-sdk/lib-dynamodb';
 import { v4 as uuidv4 } from 'uuid';
 
 // Configurazione DynamoDB
@@ -128,6 +128,35 @@ export async function logEvent({ eventType, source = 'server', userId, userEmail
 export async function logClientEvent(args) {
     if (!CLIENT_ALLOWED_EVENT_TYPES.has(args?.eventType)) return null;
     return logEvent({ ...args, source: 'client' });
+}
+
+// Cancellazione account (GDPR art. 17): gli eventi legati al codice utente si
+// eliminano subito invece di aspettare la scadenza a 13 mesi. Usa l'indice
+// UserEventsIndex, quindi legge solo le righe di quell'utente.
+export async function deleteUserEvents(userId) {
+    if (!userId) return 0;
+    let deleted = 0; let lastKey;
+    do {
+        const res = await docClient.send(new QueryCommand({
+            TableName: ANALYTICS_TABLE,
+            IndexName: 'UserEventsIndex',
+            KeyConditionExpression: 'userId = :u',
+            ExpressionAttributeValues: { ':u': userId },
+            ProjectionExpression: 'eventId',
+            ExclusiveStartKey: lastKey
+        }));
+        const ids = (res.Items || []).map((i) => i.eventId);
+        for (let i = 0; i < ids.length; i += 25) {
+            let req = { [ANALYTICS_TABLE]: ids.slice(i, i + 25).map((eventId) => ({ DeleteRequest: { Key: { eventId } } })) };
+            for (let tries = 0; req && Object.keys(req).length && tries < 5; tries++) {
+                const out = await docClient.send(new BatchWriteCommand({ RequestItems: req }));
+                req = out.UnprocessedItems;
+            }
+            deleted += Math.min(25, ids.length - i);
+        }
+        lastKey = res.LastEvaluatedKey;
+    } while (lastKey);
+    return deleted;
 }
 
 /**

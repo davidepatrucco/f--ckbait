@@ -130,12 +130,5 @@
   "footer_images": "Immagini",
   "f_send_btn": "Riassumi questa pagina",
   "login_title": "Accedi a {{displayName}}",
-  "login_text": "Accedi qui con email e password: il browser può proporre la password salvata. Al termine l'estensione risulta collegata.",
-  "login_email": "Email",
-  "login_password": "Password",
-  "login_signin": "Accedi",
-  "login_register": "Crea account",
-  "login_ok": "Fatto: sei dentro. Puoi chiudere questa scheda e usare l'estensione.",
-  "login_err_short": "Inserisci email e una password di almeno 8 caratteri.",
-  "login_noext": "Per accedere serve l'estensione {{displayName}} installata in questo browser. Installala, ricarica questa pagina e riprova."
+  "login_text": "L'accesso avviene solo con Google. Apri l'estensione {{displayName}} dalla barra del browser e scegli Accedi con Google."
 }

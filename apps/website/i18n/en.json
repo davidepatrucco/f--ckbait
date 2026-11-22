@@ -130,12 +130,5 @@
   "footer_images": "Pictures",
   "f_send_btn": "Summarize this page",
   "login_title": "Sign in to {{displayName}}",
-  "login_text": "Sign in here with email and password: your browser can fill in a saved password. Once done, the extension is signed in.",
-  "login_email": "Email",
-  "login_password": "Password",
-  "login_signin": "Sign in",
-  "login_register": "Create account",
-  "login_ok": "Done, you're in. You can close this tab and use the extension.",
-  "login_err_short": "Enter your email and a password of at least 8 characters.",
-  "login_noext": "Signing in needs the {{displayName}} extension installed in this browser. Install it, reload this page and try again."
+  "login_text": "Sign-in is with Google only. Open the {{displayName}} extension in your browser toolbar and choose Sign in with Google."
 }

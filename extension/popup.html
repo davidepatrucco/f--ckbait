@@ -65,13 +65,6 @@
         .button-primary { background: var(--ink); color: var(--paper); }
         .button-danger { background: var(--red); color: #fff; }
         .button-danger:disabled, .button-secondary:disabled { opacity: .6; cursor: not-allowed; }
-        .login-divider { margin: 14px 0; font-size: 13.5px; color: var(--muted); text-align: center; }
-        .login-form { display: grid; gap: 8px; }
-        .email-site-login { width: 100%; }
-        .text-input { width: 100%; min-height: 46px; padding: 0 16px; border: 2px solid transparent; border-radius: 14px; background: var(--hover); font-size: 16px; }
-        .text-input:focus { outline: none; border-color: var(--ink); background: #fff; }
-        .login-error { display: none; padding: 10px 12px; border-radius: 12px; background: var(--red-pale); color: var(--red); font-size: 13.5px; }
-        .login-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
         .legal-links { display: flex; justify-content: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--muted); }
         .legal-links a, .foot a { color: var(--muted); }
 
@@ -190,17 +183,6 @@
             </svg>
             Sign in with Google
         </button>
-        <div class="login-divider" data-i18n="popup_or">or</div>
-        <a id="emailSiteLogin" class="button-secondary email-site-login" hidden target="_blank" rel="noopener" data-i18n="popup_email_site">Sign in or create an account with email</a>
-        <div class="login-form" id="emailLoginForm">
-            <input id="emailInput" class="text-input" type="email" placeholder="Email" data-i18n-placeholder="popup_email" autocomplete="email">
-            <input id="passwordInput" class="text-input" type="password" placeholder="Password" data-i18n-placeholder="popup_password" autocomplete="current-password">
-            <div id="emailLoginError" class="login-error"></div>
-            <div class="login-actions">
-                <button id="emailLoginBtn" class="button-secondary" data-i18n="popup_signin">Sign in</button>
-                <button id="emailRegisterBtn" class="button-primary" data-i18n="popup_create_account">Create account</button>
-            </div>
-        </div>
         <div class="legal-links">
             <a id="legalTerms" href="#" target="_blank" rel="noopener noreferrer" data-i18n="popup_terms">Terms</a>
             <span aria-hidden="true">·</span>

@@ -64,6 +64,11 @@ Resources:
           HttpMethod: '*'
           ThrottlingRateLimit: 20
           ThrottlingBurstLimit: 40
+      # Registro delle richieste (chi, quando, quale percorso, esito): serve a
+      # ricostruire un abuso. 14 giorni, poi si cancella.
+      AccessLogSetting:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","time":"$context.requestTime","method":"$context.httpMethod","path":"$context.resourcePath","status":"$context.status","latencyMs":"$context.responseLatency"}'
 
   # Lambda Function
   SummarizeFunction:
@@ -161,6 +166,9 @@ Resources:
       Description: 'Async audio transcription worker (ffmpeg + chunked STT)'
       Timeout: 900
       MemorySize: 3008
+      # Al massimo 10 trascrizioni in parallelo: un abuso non puo' far salire i
+      # costi senza limite ne' togliere capacita' agli altri progetti dell'account.
+      ReservedConcurrentExecutions: 10
       EphemeralStorage:
         Size: 2048
       Layers: !If [HasFfmpegLayer, [!Ref FfmpegLayerArn], !Ref 'AWS::NoValue']
@@ -221,6 +229,12 @@ Resources:
       LogGroupName: !Sub '/aws/lambda/reading-intelligence-summarize-${Environment}'
       RetentionInDays: 14
 
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/apigateway/reading-intelligence-${Environment}-access'
+      RetentionInDays: 14
+
   StripeWebhookFunctionLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -236,9 +250,19 @@ Resources:
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
+        - AttributeName: email
+          AttributeType: S
       KeySchema:
         - AttributeName: id
           KeyType: HASH
+      # Ricerca diretta per email al login (prima: lettura dell'intera tabella).
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true

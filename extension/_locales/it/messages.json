@@ -44,17 +44,8 @@
   "popup_login": {
     "message": "Accedi per continuare"
   },
-  "popup_or": {
-    "message": "oppure"
-  },
-  "popup_create_account": {
-    "message": "Crea account"
-  },
   "popup_clear": {
     "message": "Svuota"
-  },
-  "popup_signin": {
-    "message": "Accedi"
   },
   "popup_login_google": {
     "message": "Connetti con Google"
@@ -380,12 +371,6 @@
   "popup_login_subtitle": {
     "message": "Effettua l'accesso con Google per utilizzare $1 e ottenere riassunti intelligenti."
   },
-  "popup_email": {
-    "message": "Email"
-  },
-  "popup_password": {
-    "message": "Password"
-  },
   "summarypage_loading": {
     "message": "Riassunto in corso…"
   },
@@ -463,9 +448,6 @@
   },
   "modal_saved_label": {
     "message": "di lettura risparmiati"
-  },
-  "popup_email_site": {
-    "message": "Accedi o crea un account con email"
   },
   "popup_action_squeeze": {
     "message": "Spremi questa pagina"

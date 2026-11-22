@@ -130,12 +130,5 @@
   "footer_images": "Images",
   "f_send_btn": "Résumer cette page",
   "login_title": "Se connecter à {{displayName}}",
-  "login_text": "Connectez-vous ici avec e-mail et mot de passe : le navigateur peut remplir le mot de passe enregistré. Ensuite, l'extension est connectée.",
-  "login_email": "E-mail",
-  "login_password": "Mot de passe",
-  "login_signin": "Se connecter",
-  "login_register": "Créer un compte",
-  "login_ok": "C'est fait, vous êtes connecté. Vous pouvez fermer cet onglet et utiliser l'extension.",
-  "login_err_short": "Saisissez votre e-mail et un mot de passe d’au moins 8 caractères.",
-  "login_noext": "Pour vous connecter, l'extension {{displayName}} doit être installée dans ce navigateur. Installez-la, rechargez cette page et réessayez."
+  "login_text": "La connexion se fait uniquement avec Google. Ouvrez l'extension {{displayName}} dans la barre du navigateur et choisissez Se connecter avec Google."
 }

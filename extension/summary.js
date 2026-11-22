@@ -36,7 +36,7 @@
     if (url) {
       const src = el('div'); src.className = 'src';
       let host = url; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { /* resta l'URL */ }
-      const a = el('a', host); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; src.appendChild(a); root.appendChild(src);
+      const a = el('a', host); if (/^https?:\/\//i.test(url)) a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; src.appendChild(a); root.appendChild(src);
     }
     // Tempo risparmiato, quando il risultato porta le statistiche (stessa regola del riquadro).
     const st = data.stats || {};

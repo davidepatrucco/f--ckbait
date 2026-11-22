@@ -51,26 +51,34 @@ describe('#4 dashboard: adminMetricsHandler guard', () => {
         assert.ok(!/Portfolio dashboard/.test(res.body), 'la shell non deve essere servita');
     });
 
-    it('adminDashboardHandler con chiave → HTML + sessione firmata', async () => {
+    it('chiave nell\'indirizzo: rifiutata (finirebbe in cronologia e nei log)', async () => {
         process.env.DASHBOARD_ADMIN_KEY = 'chiave-di-test';
         const res = await adminDashboardHandler({ httpMethod: 'GET', headers: {}, queryStringParameters: { key: 'chiave-di-test' } });
-        assert.equal(res.statusCode, 200);
-        assert.match(res.headers['Content-Type'], /text\/html/);
-        assert.match(res.body, /Portfolio dashboard/);
-        // La pagina rimuove la chiave dall'URL: senza cookie un reload sarebbe 401.
+        assert.equal(res.statusCode, 401);
+        assert.match(res.body, /method="post"/, 'la pagina 401 offre il modulo di accesso');
+    });
+
+    it('modulo POST con chiave giusta → sessione firmata e ritorno in GET', async () => {
+        process.env.DASHBOARD_ADMIN_KEY = 'chiave-di-test';
+        const res = await adminDashboardHandler({ httpMethod: 'POST', path: '/admin/dashboard', headers: {}, body: 'key=chiave-di-test' });
+        assert.equal(res.statusCode, 303);
         const cookie = res.headers['Set-Cookie'] || '';
         assert.match(cookie, /adm_session=/, 'sessione non emessa');
         assert.match(cookie, /HttpOnly/);
         assert.match(cookie, /SameSite=Strict/, 'senza SameSite=Strict la sessione sarebbe usabile cross-site');
+        const wrong = await adminDashboardHandler({ httpMethod: 'POST', headers: {}, body: 'key=sbagliata' });
+        assert.equal(wrong.statusCode, 401);
     });
 
     it('la sessione firmata vale per un reload, ma non se manomessa', async () => {
         process.env.DASHBOARD_ADMIN_KEY = 'chiave-di-test';
-        const first = await adminDashboardHandler({ httpMethod: 'GET', headers: {}, queryStringParameters: { key: 'chiave-di-test' } });
+        const first = await adminDashboardHandler({ httpMethod: 'POST', headers: {}, body: 'key=chiave-di-test' });
         const token = /adm_session=([^;]+)/.exec(first.headers['Set-Cookie'])[1];
 
         const reload = await adminDashboardHandler({ httpMethod: 'GET', headers: { cookie: `adm_session=${token}` } });
         assert.equal(reload.statusCode, 200, 'un reload con sessione valida deve funzionare');
+        assert.match(reload.body, /Portfolio dashboard/);
+        assert.ok(!/adm_key'\)\|\||X-Admin-Key/.test(reload.body), 'la pagina non deve piu\' usare la chiave in localStorage');
 
         const tampered = await adminDashboardHandler({ httpMethod: 'GET', headers: { cookie: `adm_session=${token.slice(0, -2)}XX` } });
         assert.equal(tampered.statusCode, 401, 'una sessione manomessa deve essere rifiutata');

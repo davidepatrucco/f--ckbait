@@ -505,6 +505,25 @@ export function canDeleteLocalData(result) {
     return (result.retryable?.length || 0) === 0 && (result.errors?.length || 0) === 0;
 }
 
+// Cancellazione account: oltre all'abbonamento si elimina il cliente su Stripe
+// (nome, email, metodo di pagamento). Le fatture restano su Stripe per gli
+// obblighi fiscali. Un errore qui non blocca la cancellazione: si registra.
+export async function deleteStripeCustomers(customerIds = []) {
+    const out = { deleted: 0, errors: 0 };
+    for (const id of new Set(customerIds.filter(Boolean))) {
+        try {
+            const { stripe } = await initializeStripe();
+            await stripe.customers.del(id);
+            out.deleted++;
+        } catch (error) {
+            if (/No such customer/i.test(String(error.message))) { out.deleted++; continue; }
+            console.error('Cancellazione cliente Stripe fallita:', error.message);
+            out.errors++;
+        }
+    }
+    return out;
+}
+
 export async function deleteUserSubscription(userId) {
     // Cancellare l'account deve interrompere anche gli addebiti: prima venivano
     // rimossi solo i record locali (per giunta dalla tabella sbagliata), quindi
@@ -572,6 +591,7 @@ export async function deleteUserSubscription(userId) {
             result.retryable.push(item.subscriptionId);
         }
     }
+    result.customerIds = [...new Set(items.map((i) => i.stripe_customer_id).filter(Boolean))];
     return result;
 }
 
@@ -683,6 +703,19 @@ async function handleCheckoutCompleted(session) {
     if (session.payment_status === 'unpaid') {
         console.log(`Checkout ${session.id} not paid yet: no upgrade`);
         return;
+    }
+
+    // Gli eventi Stripe possono arrivare in ritardo o fuori ordine: un
+    // checkout.session.completed ritentato dopo l'annullamento riattiverebbe il
+    // premium. Si chiede a Stripe lo stato attuale dell'abbonamento. Se Stripe
+    // non risponde si lancia: il webhook risponde errore e Stripe ritenta.
+    if (session.subscription) {
+        const { stripe } = await initializeStripe();
+        const sub = await stripe.subscriptions.retrieve(session.subscription);
+        if (!['active', 'trialing'].includes(sub?.status)) {
+            console.log(`Checkout ${session.id}: subscription is ${sub?.status}, no upgrade`);
+            return;
+        }
     }
 
     console.log(`Processing upgrade for user ${userId} (brand ${brand}) to plan ${planType}`);

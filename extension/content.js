@@ -11,24 +11,6 @@
     const BRAND_INK = (BRAND && BRAND.tokens && BRAND.tokens.colors && BRAND.tokens.colors.black) || '#0D1117';
     let activeSummaryRequestId = null;
 
-    // Accesso dal sito del brand: la pagina /<lang>/login.html manda email e password
-    // con postMessage e il service worker fa la chiamata all'API (il sito non ha CORS
-    // sull'API). Solo sull'origine del sito, solo messaggi della pagina stessa.
-    // Sul sito il gestore password del browser propone la password salvata e incollare
-    // funziona, cosa che nel popup non succede (si chiude quando si cambia finestra).
-    const SITE_ORIGIN = (() => { try { return new URL(BRAND.urls.site).origin; } catch (e) { return ''; } })();
-    if (SITE_ORIGIN && location.origin === SITE_ORIGIN) {
-        window.addEventListener('message', (event) => {
-            const msg = event.data;
-            if (event.source !== window || !msg || msg.type !== 'LS_AUTH') return;
-            chrome.runtime.sendMessage({ action: 'siteAuth', mode: msg.mode, email: msg.email, password: msg.password }, (res) => {
-                const reply = res || { ok: false, error: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'error' };
-                window.postMessage({ type: 'LS_AUTH_RESULT', ok: !!reply.ok, error: reply.error || '' }, SITE_ORIGIN);
-            });
-        });
-        document.documentElement.dataset.lsExtension = '1';
-    }
-
     // i18n: le stringhe UI vivono in _locales/<lang>/messages.json e seguono la lingua
     // del browser (chrome.i18n). Il fallback restituisce la chiave, così una stringa
     // mancante è visibile invece di produrre testo vuoto.
@@ -420,18 +402,26 @@
         return true; // Mantiene il canale di risposta aperto
     });
     
+    // La modale vive in una shadow root chiusa: la pagina ospite non puo' leggerla ne'
+    // modificarla. modalRoot e' il div interno (#lemonsqueezer-modal) con gli stili.
+    let modalHost = null;
+    let modalRoot = null;
+    const byId = (id) => (modalRoot ? modalRoot.querySelector('#' + id) : null);
+    function closeModal() {
+        if (modalHost) modalHost.remove();
+        modalHost = null;
+        modalRoot = null;
+    }
+
     // Funzione per mostrare la modale di caricamento con spinner "squeezing"
     function showLoadingModal(data) {
         // Rimuovi modal esistenti
-        const existingModal = document.getElementById('lemonsqueezer-modal');
-        if (existingModal) {
-            existingModal.remove();
-        }
+        closeModal();
         
         // Crea il modal con spinner
         const modal = document.createElement('div');
         modal.id = 'lemonsqueezer-modal';
-        modal.innerHTML = getModalStyles() + `
+        modal.innerHTML = `
             <div class="lemonsqueezer-modal-overlay">
                 <div class="lemonsqueezer-modal-content" role="dialog" aria-modal="true" aria-label="${esc(brandTitle())}">
                     <div class="lemonsqueezer-modal-header">
@@ -450,7 +440,14 @@
             </div>
         `;
         
-        document.body.appendChild(modal);
+        modalHost = document.createElement('div');
+        modalHost.id = 'lemonsqueezer-modal-host';
+        modalHost.style.cssText = 'all: initial;';
+        const shadow = modalHost.attachShadow({ mode: 'closed' });
+        shadow.innerHTML = getModalStyles();
+        shadow.appendChild(modal);
+        modalRoot = modal;
+        document.body.appendChild(modalHost);
         
         // Event listeners
         setupModalEventListeners(modal);
@@ -504,7 +501,7 @@
 
     // Switch di fonte: rilancia il riassunto forzando l'altra fonte.
     function setupSourceSwitch(data) {
-        const btn = document.getElementById('lemonsqueezer-switch-source');
+        const btn = byId('lemonsqueezer-switch-source');
         if (!btn) return;
         btn.addEventListener('click', () => {
             const target = btn.getAttribute('data-target');
@@ -523,7 +520,7 @@
 
     // Funzione per aggiornare la modale con il risultato
     function updateModalWithResult(data) {
-        const modalBody = document.getElementById('lemonsqueezer-modal-body');
+        const modalBody = byId('lemonsqueezer-modal-body');
         if (!modalBody) return;
         
         // Calcola tempi usando la stessa logica per consistenza
@@ -613,7 +610,7 @@
         setupSourceSwitch(data);
         
         // Aggiungi footer se non esiste
-        const modal = document.getElementById('lemonsqueezer-modal');
+        const modal = modalRoot;
         if (modal && !modal.querySelector('.lemonsqueezer-modal-footer')) {
             const footer = document.createElement('div');
             footer.className = 'lemonsqueezer-modal-footer';
@@ -644,7 +641,7 @@
 
     // Funzione per aggiornare la modale con un errore o un avviso
     function updateModalWithError(data) {
-        const modalBody = document.getElementById('lemonsqueezer-modal-body');
+        const modalBody = byId('lemonsqueezer-modal-body');
         if (!modalBody) return;
 
         const code = String((data && data.error) || '');
@@ -663,9 +660,11 @@
                 <div class="lemonsqueezer-error-title">${esc(t(isWarning ? 'app_not_summarizable' : 'app_error', undefined, isWarning ? "Can't be summarized" : 'Error'))}</div>
                 <div class="lemonsqueezer-error-message"></div>
                 <div class="lemonsqueezer-error-notes"></div>
-                <button class="lemonsqueezer-btn-secondary" onclick="document.getElementById('lemonsqueezer-modal').remove()">${esc(t('app_close', undefined, 'Close'))}</button>
+                <button class="lemonsqueezer-btn-secondary" id="lemonsqueezer-error-close">${esc(t('app_close', undefined, 'Close'))}</button>
             </div>
         `;
+        const errClose = byId('lemonsqueezer-error-close');
+        if (errClose) errClose.addEventListener('click', closeModal);
         const messageEl = modalBody.querySelector('.lemonsqueezer-error-message');
         if (messageEl) messageEl.textContent = toUserFacingError(code);
         // Note di degrado: spiegano cosa è stato tentato prima di arrendersi.
@@ -747,7 +746,7 @@
 
     // Renderer generico per output brand-specifici (schema != summary).
     function updateModalWithBrandOutput(data) {
-        const modalBody = document.getElementById('lemonsqueezer-modal-body');
+        const modalBody = byId('lemonsqueezer-modal-body');
         if (!modalBody) return;
         const vm = brandOutputViewModel(data.schema, data.output || {});
         if (!vm) {
@@ -803,8 +802,7 @@
 
         const closeBtn = el('button', 'lemonsqueezer-btn-secondary', 'Chiudi');
         closeBtn.addEventListener('click', () => {
-            const modal = document.getElementById('lemonsqueezer-modal');
-            if (modal) modal.remove();
+            closeModal();
         });
         card.appendChild(closeBtn);
 
@@ -909,15 +907,13 @@
 
     // Funzione helper per setup event listeners del modal
     function setupModalEventListeners(modal) {
-        modal.querySelector('.lemonsqueezer-modal-close').addEventListener('click', () => {
-            modal.remove();
-        });
+        modal.querySelector('.lemonsqueezer-modal-close').addEventListener('click', closeModal);
         
         // Niente chiusura con un clic fuori: un clic per sbaglio faceva perdere il riassunto.
         // Chiudi con ESC
         const escHandler = (e) => {
-            if (e.key === 'Escape' && document.getElementById('lemonsqueezer-modal')) {
-                modal.remove();
+            if (e.key === 'Escape' && modalRoot === modal) {
+                closeModal();
                 document.removeEventListener('keydown', escHandler);
             }
         };
@@ -926,7 +922,7 @@
 
     // Funzione helper per setup event listeners del footer
     function setupFooterEventListeners(data) {
-        const copyBtn = document.getElementById('lemonsqueezer-copy-summary');
+        const copyBtn = byId('lemonsqueezer-copy-summary');
 
         if (copyBtn) {
             copyBtn.addEventListener('click', () => {
@@ -945,10 +941,7 @@
     // Funzione per mostrare il modal con il riassunto (backward compatibility)
     function showSummaryModal(data) {
         // Rimuovi modal esistenti
-        const existingModal = document.getElementById('lemonsqueezer-modal');
-        if (existingModal) {
-            existingModal.remove();
-        }
+        closeModal();
         
         // Prima mostra il loading
         showLoadingModal({ url: data.originalUrl });
@@ -1494,7 +1487,7 @@
 
     function setModalProgress(message) {
         try {
-            const el = document.querySelector('#lemonsqueezer-modal .lemonsqueezer-loading-text');
+            const el = (modalRoot && modalRoot.querySelector('.lemonsqueezer-loading-text'));
             if (el) el.textContent = message;
         } catch { /* modale non presente */ }
     }

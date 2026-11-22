@@ -25,3 +25,18 @@ test('accesso Google su account con password: la password viene tolta', () => {
     const src = readFileSync(new URL('../src/auth-google.mjs', import.meta.url), 'utf8');
     assert.match(src, /if \(user\.password_hash\) \{[\s\S]*?await dropPasswordLogin\(user\.id\)/);
 });
+
+test('cancellazione account: impronta prove prima, poi Stripe ed eventi', () => {
+    const src = readFileSync(new URL('../lambda/handler.mjs', import.meta.url), 'utf8');
+    const body = src.slice(src.indexOf('export async function accountDeleteHandler')).split('\nexport ')[0];
+    const iMark = body.indexOf('await markTrialUsed(user.email)');
+    const iDel = body.indexOf('await deleteUser(user.id)');
+    assert.ok(iMark > 0 && iMark < iDel, 'markTrialUsed deve precedere deleteUser');
+    assert.match(body, /deleteStripeCustomers\(/);
+    assert.match(body, /deleteUserEvents\(user\.id\)/);
+});
+
+test('nuovo utente Google con email gia\' cancellata: zero prove', () => {
+    const src = readFileSync(new URL('../src/auth-google.mjs', import.meta.url), 'utf8');
+    assert.match(src, /hasUsedTrial\(email\)[\s\S]{0,60}trialRemaining: 0/);
+});

@@ -43,22 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const url = window.__BRAND__ && window.__BRAND__.urls && window.__BRAND__.urls[key];
         if (el) { if (/^https:\/\//.test(url || '')) el.href = url; else el.hidden = true; }
     }
-    // Accesso con email sul sito del brand: li' il browser propone la password salvata
-    // e incollare funziona (il popup si chiude appena si cambia finestra). Il modulo nel
-    // popup resta solo per i brand senza sito.
-    {
-        const login = window.__BRAND__ && window.__BRAND__.urls && window.__BRAND__.urls.login;
-        const link = document.getElementById('emailSiteLogin');
-        const form = document.getElementById('emailLoginForm');
-        if (link && /^https:\/\//.test(login || '')) {
-            const lang = (chrome.i18n?.getUILanguage?.() || 'en').toLowerCase().split('-')[0];
-            const siteLang = ['it', 'en', 'es', 'fr', 'de'].includes(lang) ? lang : 'en';
-            link.href = login.replace('{lang}', siteLang);
-            link.hidden = false;
-            if (form) form.hidden = true;
-        }
-    }
-    // Accesso completato in un'altra scheda (sito): aggiorna il popup se e' ancora aperto.
+    // Accesso completato altrove (es. finestra Google): aggiorna il popup se e' ancora aperto.
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'local' && changes.authToken && changes.authToken.newValue) location.reload();
     });
@@ -136,11 +121,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Elementi di autenticazione
     const loginCard = document.getElementById('loginCard');
     const googleLoginBtn = document.getElementById('googleLoginBtn');
-    const emailInput = document.getElementById('emailInput');
-    const passwordInput = document.getElementById('passwordInput');
-    const emailLoginBtn = document.getElementById('emailLoginBtn');
-    const emailRegisterBtn = document.getElementById('emailRegisterBtn');
-    const emailLoginError = document.getElementById('emailLoginError');
     const userInfo = document.getElementById('userInfo');
     const userAvatar = document.getElementById('userAvatar');
     const userName = document.getElementById('userName');
@@ -300,7 +280,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // vive nel catalogo stesso, quindi le due cose non possono disallinearsi.
     document.documentElement.lang = t('locale_code', undefined, 'en');
     // Questi nodi sono gia' risolti dal ciclo data-i18n sopra (.login-title,
-    // .login-divider, #emailRegisterBtn, #logoutBtn, #clearHistoryBtn, la summary
+    // #logoutBtn, #clearHistoryBtn, la summary
     // delle opzioni, il titolo della cronologia, .user-label, le label di lingua e
     // compressione). Sovrascriverli qui con t() significherebbe mostrare la CHIAVE
     // quando il catalogo non e' disponibile — che e' esattamente cio' che accade se
@@ -772,67 +752,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (deleteAccountConfirmBtn) deleteAccountConfirmBtn.disabled = false;
     }
 
-    function setEmailLoginError(message) {
-        if (!emailLoginError) return;
-        if (message) {
-            emailLoginError.textContent = message;
-            emailLoginError.style.display = 'block';
-        } else {
-            emailLoginError.textContent = '';
-            emailLoginError.style.display = 'none';
-        }
-    }
-
-    function setEmailFormDisabled(disabled) {
-        if (emailInput) emailInput.disabled = disabled;
-        if (passwordInput) passwordInput.disabled = disabled;
-        if (emailLoginBtn) emailLoginBtn.disabled = disabled;
-        if (emailRegisterBtn) emailRegisterBtn.disabled = disabled;
-    }
-
-    async function handleEmailAuth(mode) {
-        try {
-            setEmailLoginError('');
-            const email = (emailInput?.value || '').trim();
-            const password = passwordInput?.value || '';
-
-if (!email || !password) {
-                setEmailLoginError('Inserisci email e password.');
-                return;
-            }
-            if (password.length < 8) {
-                setEmailLoginError('La password deve avere almeno 8 caratteri.');
-                return;
-            }
-
-            setEmailFormDisabled(true);
-
-            const endpoint = mode === 'register' ? '/auth/register' : '/auth/login';
-            const response = await fetch(`${CONFIG.API_URL}${endpoint}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password })
-            });
-
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || 'Login non riuscito');
-            }
-
-            await chrome.storage.local.set({
-                authToken: data.authToken,
-                user: data.user
-            });
-
-            currentUser = data.user;
-            updateUIForAuthState();
-        } catch (error) {
-            setEmailLoginError(error.message);
-        } finally {
-            setEmailFormDisabled(false);
-        }
-    }
-    
     // Aggiorna il piano utente con statistiche di tempo
     async function updateUserPlanWithStats(planText, usageText) {
         try {
@@ -1075,13 +994,6 @@ if (!email || !password) {
         }
     });
 
-    if (emailLoginBtn) {
-        emailLoginBtn.addEventListener('click', () => handleEmailAuth('login'));
-    }
-    if (emailRegisterBtn) {
-        emailRegisterBtn.addEventListener('click', () => handleEmailAuth('register'));
-    }
-    
     // Logout
     async function logout() {
         console.log('[LOGOUT] Inizio logout...');

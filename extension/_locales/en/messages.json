@@ -44,17 +44,8 @@
   "popup_login": {
     "message": "Sign in to continue"
   },
-  "popup_or": {
-    "message": "or"
-  },
-  "popup_create_account": {
-    "message": "Create account"
-  },
   "popup_clear": {
     "message": "Clear"
-  },
-  "popup_signin": {
-    "message": "Sign in"
   },
   "popup_login_google": {
     "message": "Connect with Google"
@@ -380,12 +371,6 @@
   "popup_login_subtitle": {
     "message": "Sign in with Google to use $1 and get smart summaries."
   },
-  "popup_email": {
-    "message": "Email"
-  },
-  "popup_password": {
-    "message": "Password"
-  },
   "summarypage_loading": {
     "message": "Summarizing…"
   },
@@ -463,9 +448,6 @@
   },
   "modal_saved_label": {
     "message": "of reading saved"
-  },
-  "popup_email_site": {
-    "message": "Sign in or create an account with email"
   },
   "popup_action_squeeze": {
     "message": "Squeeze this page"

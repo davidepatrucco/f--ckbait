@@ -13,8 +13,10 @@ process.env.AWS_ACCESS_KEY_ID ||= 'x';
 process.env.AWS_SECRET_ACCESS_KEY ||= 'x';
 
 const payments = await import('../src/payments.mjs');
+let subStatus = 'active';
 payments.providers.stripe = async () => ({
-    webhooks: { constructEvent: (body) => JSON.parse(body) }
+    webhooks: { constructEvent: (body) => JSON.parse(body) },
+    subscriptions: { retrieve: async () => ({ status: subStatus }) }
 });
 
 const event = (payment_status) => JSON.stringify({
@@ -29,4 +31,11 @@ test('sessione unpaid: nessun upgrade, nessuna scrittura', async () => {
 
 test('sessione paid: tenta la scrittura (qui fallisce per assenza di DB)', async () => {
     await assert.rejects(payments.handleStripeWebhook(event('paid'), 'sig'));
+});
+
+test('evento ritardato dopo l\'annullamento: nessun upgrade', async () => {
+    subStatus = 'canceled';
+    const res = await payments.handleStripeWebhook(event('paid'), 'sig');
+    assert.equal(res.received, true);
+    subStatus = 'active';
 });

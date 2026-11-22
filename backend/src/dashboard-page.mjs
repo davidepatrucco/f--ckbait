@@ -52,7 +52,6 @@ export function dashboardHtml() {
   <label>Giorni <input id="days" type="number" value="30" min="1" max="365" style="width:70px"></label>
   <label>Brand <select id="brand"><option value="">All</option></select></label>
   <button class="primary" id="go">Aggiorna</button>
-  <button id="setkey" title="Cambia chiave" aria-label="Cambia chiave"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="15" r="4"></circle><path d="M9.5 12.5L20 2M16 6l3 3M19 3l2 2"></path></svg></button>
   <span id="meta" class="pill"></span>
 </header>
 <main>
@@ -70,12 +69,10 @@ export function dashboardHtml() {
 <script>
 const $ = (id) => document.getElementById(id);
 const fmt = (v, s='') => (v===null||v===undefined) ? '<span class="muted">—</span>' : (v+s);
-// Chiave: da ?key=... (poi ripulita dall'URL) oppure da localStorage.
-(function(){
-  const u=new URL(location.href); const k=u.searchParams.get('key');
-  if(k){ localStorage.setItem('adm_key',k); u.searchParams.delete('key'); history.replaceState(null,'',u.toString()); }
-})();
-function key(){ return localStorage.getItem('adm_key')||''; }
+// Autenticazione: solo il cookie HttpOnly di sessione (inviato in automatico,
+// stessa origine). La chiave non sta piu' ne' nell'URL ne' in localStorage,
+// dove uno script iniettato avrebbe potuto leggerla.
+try { localStorage.removeItem('adm_key'); } catch (e) {}
 // k e le stringhe dai dati (brand, codici errore) arrivano da input utente: sempre escapate.
 const escH=(v)=>String(v).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function kv(k,v){ return '<div class="kv"><span class="muted">'+escH(k)+'</span><b>'+(typeof v==='number'||String(v).startsWith('<span class="muted">')?v:escH(v))+'</b></div>'; }
@@ -93,12 +90,11 @@ function block(title, m){
 }
 async function load(){
   $('err').textContent='';
-  if(!key()){ $('err').textContent='Chiave admin mancante. Apri l’URL con ?key=... (una volta) oppure premi il pulsante Chiave per incollarla.'; return; }
   const qs=new URLSearchParams({days:$('days').value});
   if($('brand').value) qs.set('brand',$('brand').value);
   let data;
   try{
-    const res=await fetch('metrics?'+qs.toString(),{headers:{'X-Admin-Key':key()}});
+    const res=await fetch('metrics?'+qs.toString());
     data=await res.json();
     if(!res.ok){ $('err').textContent=(data && (data.error||data.code))||('HTTP '+res.status); return; }
   }catch(ex){ $('err').textContent='Errore rete: '+ex.message; return; }
@@ -118,7 +114,7 @@ const esc=(v)=>String(v).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&g
 async function loadCfg(){
   $('cfgerr').textContent=''; resetKeys.clear();
   try{
-    const res=await fetch('config',{headers:{'X-Admin-Key':key()}});
+    const res=await fetch('config');
     const d=await res.json();
     if(!res.ok){ $('cfgerr').textContent=(d&&(d.error||d.code))||('HTTP '+res.status); return; }
     cfg=d;
@@ -149,7 +145,7 @@ async function saveCfg(){
   const lines=Object.entries(values).map(([k,v])=>k+': '+cfg.effective[k]+' -> '+v).concat([...resetKeys].map((k)=>k+': torna al predefinito'));
   if(!confirm('Applicare in produzione?\\n\\n'+lines.join('\\n'))) return;
   try{
-    const res=await fetch('config',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':key()},body:JSON.stringify({values,reset:[...resetKeys],updatedBy:'dashboard'})});
+    const res=await fetch('config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values,reset:[...resetKeys],updatedBy:'dashboard'})});
     const d=await res.json();
     if(!res.ok){
       const det=(d.errors||[]).map((e)=>e.key+': '+e.reason).concat(d.problems||[]);
@@ -162,8 +158,7 @@ async function saveCfg(){
 }
 $('cfgsave').addEventListener('click',saveCfg);
 $('go').addEventListener('click',load);
-$('setkey').addEventListener('click',()=>{ const k=prompt('Chiave admin:'); if(k){ localStorage.setItem('adm_key',k.trim()); load(); loadCfg(); } });
-if(key()) { load(); loadCfg(); } else $('err').textContent='Chiave admin mancante. Apri l’URL con ?key=... oppure premi il pulsante Chiave.';
+load(); loadCfg();
 </script>
 </body>
 </html>`;

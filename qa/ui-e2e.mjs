@@ -25,6 +25,30 @@ if (!existsSync(join(EXT, 'manifest.json'))) {
 let pass = 0, fail = 0;
 const ok = (m) => { console.log('  ✓', m); pass++; };
 const no = (m) => { console.log('  ✗', m); fail++; };
+
+// HTML dentro lo shadow root (anche CHIUSO) dell'host indicato, via CDP con pierce.
+async function shadowHtml(page, hostSelector) {
+    const cdp = await page.context().newCDPSession(page);
+    try {
+        const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+        const hostId = hostSelector.replace(/^#/, '');
+        const find = (n) => {
+            if (n.attributes) {
+                for (let i = 0; i < n.attributes.length; i += 2) {
+                    if (n.attributes[i] === 'id' && n.attributes[i + 1] === hostId) return n;
+                }
+            }
+            for (const c of [...(n.children || []), ...(n.shadowRoots || [])]) { const r = find(c); if (r) return r; }
+            return null;
+        };
+        const host = find(root);
+        const sr = host?.shadowRoots?.[0];
+        if (!sr) return '';
+        const parts = [];
+        for (const c of sr.children || []) parts.push((await cdp.send('DOM.getOuterHTML', { backendNodeId: c.backendNodeId })).outerHTML);
+        return parts.join('');
+    } catch { return ''; } finally { await cdp.detach().catch(() => {}); }
+}
 const check = (cond, m) => (cond ? ok(m) : no(m));
 
 // Pagine di prova servite in locale: un articolo lungo, uno con video prominente,
@@ -123,22 +147,28 @@ try {
 
     // --- 1. Articolo: la modale rende il riassunto completo -------------------
     let page = await runOn('/articolo', { status: 200, body: summary });
-    const modal = await page.waitForSelector('#lemonsqueezer-modal', { timeout: 8000 }).catch(() => null);
+    const modal = await page.waitForSelector('#lemonsqueezer-modal-host', { timeout: 8000, state: 'attached' }).catch(() => null);
     if (!modal) {
         no('la modale non compare');
     } else {
-        const text = await modal.innerText();
+        // La modale sta in uno shadow root CHIUSO (la pagina non deve leggerla):
+        // la si legge via DevTools Protocol, che vede anche le radici chiuse.
+        const html = await shadowHtml(page, '#lemonsqueezer-modal-host');
+        check(html.includes('id="lemonsqueezer-modal"'), 'la modale e\' dentro lo shadow root');
+        const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
         check(text.includes('Riassunto di prova'), 'la modale mostra il testo del riassunto');
         check(text.includes('Articolo di prova'), 'la modale mostra il titolo della pagina');
         check(/Summary of the page text|Riassunto del testo/.test(text), 'la modale dichiara la fonte usata');
         check(!text.includes('undefined') && !text.includes('[object'), 'nessun valore non risolto');
         check(!/\b[a-z]+_[a-z]+_[a-z]+\b/.test(text), 'nessuna chiave i18n grezza');
+        const pageSees = await page.evaluate(() => document.getElementById('lemonsqueezer-modal-host').shadowRoot);
+        check(pageSees === null, 'la pagina non puo\' leggere la modale (shadow root chiuso)');
 
         // Il link all'originale deve essere sicuro: protocollo consentito e rel impostato.
-        const link = await page.$('#lemonsqueezer-modal .lemonsqueezer-url a');
+        const link = /<div class="lemonsqueezer-url"[\s\S]*?<a ([^>]*)>/.exec(html);
         if (link) {
-            const href = await link.getAttribute('href');
-            const rel = await link.getAttribute('rel');
+            const href = /href="([^"]*)"/.exec(link[1])?.[1];
+            const rel = /rel="([^"]*)"/.exec(link[1])?.[1];
             check(/^https?:/.test(href || ''), `href con protocollo sicuro (${href})`);
             check((rel || '').includes('noopener'), 'il link esterno ha rel=noopener');
         } else {
@@ -149,13 +179,13 @@ try {
 
     // --- 2. Contenuto troppo lungo: messaggio esplicito, non riassunto parziale
     page = await runOn('/articolo', { status: 400, body: { error: 'troppo lungo', code: 'CONTENT_TOO_LONG' } });
-    const body2 = await page.innerText('body').catch(() => '');
+    const body2 = (await page.innerText('body').catch(() => '')) + await shadowHtml(page, '#lemonsqueezer-modal-host');
     check(!body2.includes('CONTENT_TOO_LONG'), 'il codice di errore grezzo non viene mostrato all’utente');
     await page.close();
 
     // --- 3. Pagina senza testo utile -----------------------------------------
     page = await runOn('/vuota', { status: 200, body: summary });
-    const body3 = await page.innerText('body').catch(() => '');
+    const body3 = (await page.innerText('body').catch(() => '')) + (await shadowHtml(page, '#lemonsqueezer-modal-host')).replace(/<[^>]+>/g, ' ');
     if (body3.includes('undefined') || body3.includes('[object')) console.log('    pagina:', JSON.stringify(body3.slice(0, 240)));
     check(!body3.includes('undefined') && !body3.includes('[object'), 'nessun valore non risolto nella pagina');
     await page.close();

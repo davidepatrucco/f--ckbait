@@ -44,17 +44,8 @@
   "popup_login": {
     "message": "Inicie sesión para continuar"
   },
-  "popup_or": {
-    "message": "o"
-  },
-  "popup_create_account": {
-    "message": "Crear cuenta"
-  },
   "popup_clear": {
     "message": "Vaciar"
-  },
-  "popup_signin": {
-    "message": "Iniciar sesión"
   },
   "popup_login_google": {
     "message": "Conectar con Google"
@@ -380,12 +371,6 @@
   "popup_login_subtitle": {
     "message": "Inicia sesión con Google para usar $1 y obtener resúmenes inteligentes."
   },
-  "popup_email": {
-    "message": "Correo electrónico"
-  },
-  "popup_password": {
-    "message": "Contraseña"
-  },
   "summarypage_loading": {
     "message": "Resumiendo…"
   },
@@ -463,9 +448,6 @@
   },
   "modal_saved_label": {
     "message": "de lectura ahorrados"
-  },
-  "popup_email_site": {
-    "message": "Inicia sesión o crea una cuenta con email"
   },
   "popup_action_squeeze": {
     "message": "Exprime esta página"

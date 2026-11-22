@@ -83,7 +83,7 @@ test('coerenza delle soglie: le prove superano il limite giornaliero', () => {
 test('createUser inizializza le prove nell’entitlement', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../src/dynamodb.mjs', import.meta.url), 'utf8');
-    assert.match(src, /trial_remaining:\s*getFreeTrial\(initBrand\)/,
+    assert.match(src, /trial_remaining:[^\n]*getFreeTrial\(initBrand\)/,
         'createUser deve scrivere trial_remaining, altrimenti le prove non sono consumabili');
 });
 

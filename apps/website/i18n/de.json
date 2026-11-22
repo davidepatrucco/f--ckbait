@@ -130,12 +130,5 @@
   "footer_images": "Bilder",
   "f_send_btn": "Diese Seite zusammenfassen",
   "login_title": "Bei {{displayName}} anmelden",
-  "login_text": "Melde dich hier mit E-Mail und Passwort an: Der Browser kann ein gespeichertes Passwort einsetzen. Danach ist die Erweiterung angemeldet.",
-  "login_email": "E-Mail",
-  "login_password": "Passwort",
-  "login_signin": "Anmelden",
-  "login_register": "Konto erstellen",
-  "login_ok": "Fertig, du bist angemeldet. Du kannst diesen Tab schließen und die Erweiterung nutzen.",
-  "login_err_short": "Gib deine E-Mail und ein Passwort mit mindestens 8 Zeichen ein.",
-  "login_noext": "Zum Anmelden muss die Erweiterung {{displayName}} in diesem Browser installiert sein. Installiere sie, lade diese Seite neu und versuche es erneut."
+  "login_text": "Die Anmeldung erfolgt nur mit Google. Öffne die Erweiterung {{displayName}} in der Browser-Leiste und wähle Mit Google anmelden."
 }

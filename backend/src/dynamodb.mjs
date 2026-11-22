@@ -1,7 +1,8 @@
 // dynamodb.mjs - Gestione database utenti con DynamoDB
 
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand, DeleteCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { createHash } from 'node:crypto';
 import { DEFAULT_BRAND, getFreeLimit, getFreeTrial } from './brands.mjs';
 
 // Configurazione DynamoDB
@@ -36,23 +37,57 @@ export async function getUserById(userId) {
  */
 export async function getUserByEmail(email) {
     try {
-        // Scan table per email (GSI sarebbe meglio ma per ora va bene)
-        const { ScanCommand } = await import('@aws-sdk/lib-dynamodb');
-        const command = new ScanCommand({
+        // Indice EmailIndex: legge solo la riga cercata. Lo Scan di prima leggeva
+        // tutta la tabella e, oltre 1 MB, poteva non trovare utenti esistenti.
+        const res = await docClient.send(new QueryCommand({
             TableName: TABLE_NAME,
-            FilterExpression: 'email = :email',
-            ExpressionAttributeValues: {
-                ':email': email
-            }
-        });
-        
-        const response = await docClient.send(command);
-        return response.Items?.[0] || null;
-        
+            IndexName: 'EmailIndex',
+            KeyConditionExpression: 'email = :email',
+            ExpressionAttributeValues: { ':email': email },
+            Limit: 1
+        }));
+        return res.Items?.[0] || null;
     } catch (error) {
-        console.error('Error getting user by email:', error);
-        throw new Error('Errore accesso database utenti');
+        // Indice non ancora creato (primo deploy, o ambiente locale): ripiego sullo
+        // Scan, paginato fino in fondo.
+        if (!/index|ValidationException|ResourceNotFound/i.test(`${error.name} ${error.message}`)) {
+            console.error('Error getting user by email:', error);
+            throw new Error('Errore accesso database utenti');
+        }
+        const { ScanCommand } = await import('@aws-sdk/lib-dynamodb');
+        let lastKey;
+        do {
+            const res = await docClient.send(new ScanCommand({
+                TableName: TABLE_NAME,
+                FilterExpression: 'email = :email',
+                ExpressionAttributeValues: { ':email': email },
+                ExclusiveStartKey: lastKey
+            }));
+            if (res.Items?.length) return res.Items[0];
+            lastKey = res.LastEvaluatedKey;
+        } while (lastKey);
+        return null;
     }
+}
+
+// Prove gratuite gia' usate da un indirizzo poi cancellato. Si conserva solo
+// un'impronta (SHA-256 dell'email in minuscolo), da cui l'email non si ricava:
+// serve a non regalare di nuovo le prove a chi cancella e si riregistra.
+export const TRIAL_MARKER_PREFIX = 'trialused#';
+function trialMarkerId(email) {
+    return TRIAL_MARKER_PREFIX + createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex');
+}
+export async function markTrialUsed(email) {
+    if (!email) return;
+    await docClient.send(new PutCommand({
+        TableName: TABLE_NAME,
+        Item: { id: trialMarkerId(email), created_at: new Date().toISOString() }
+    }));
+}
+export async function hasUsedTrial(email) {
+    if (!email) return false;
+    const res = await docClient.send(new GetCommand({ TableName: TABLE_NAME, Key: { id: trialMarkerId(email) } }));
+    return Boolean(res.Item);
 }
 
 /**
@@ -96,7 +131,7 @@ export async function createUser(userdata) {
                         // (if_not_exists agisce sull'intera mappa del brand, non sui
                         // singoli attributi) e le prove risulterebbero disponibili al
                         // lettore ma non consumabili in scrittura.
-                        trial_remaining: getFreeTrial(initBrand),
+                        trial_remaining: Number.isFinite(userdata.trialRemaining) ? userdata.trialRemaining : getFreeTrial(initBrand),
                         subscription_status: 'none',
                         stripe_customer_id: null,
                         stripe_subscription_id: null

@@ -87,6 +87,12 @@ export const MEDIA_LIMITS = {
     sttAsyncMaxSeconds: num('STT_ASYNC_MAX_SECONDS', 10800)
 };
 
+// Tetto giornaliero di riassunti per gli abbonati: alto per un lettore vero, ma
+// impedisce a un account condiviso o rubato di fare chiamate AI senza limite.
+export const PREMIUM_DAILY_CAP = num('PREMIUM_DAILY_CAP', 150);
+// Eventi anonimi di funnel (/analytics/event) per indirizzo IP al minuto.
+export const ANALYTICS_EVENTS_PER_IP_PER_MINUTE = num('ANALYTICS_EVENTS_PER_IP_PER_MINUTE', 30);
+
 // Rate limiting per utente (protezione di costo trasversale, non per-piano).
 export const RATE_LIMITS = {
     perMinute: { window: 60 * 1000, limit: num('RATE_LIMIT_PER_MINUTE', 10) },

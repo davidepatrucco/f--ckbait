@@ -44,17 +44,8 @@
   "popup_login": {
     "message": "Melden Sie sich an, um fortzufahren"
   },
-  "popup_or": {
-    "message": "oder"
-  },
-  "popup_create_account": {
-    "message": "Konto erstellen"
-  },
   "popup_clear": {
     "message": "Leeren"
-  },
-  "popup_signin": {
-    "message": "Anmelden"
   },
   "popup_login_google": {
     "message": "Mit Google verbinden"
@@ -380,12 +371,6 @@
   "popup_login_subtitle": {
     "message": "Melden Sie sich mit Google an, um $1 zu nutzen und intelligente Zusammenfassungen zu erhalten."
   },
-  "popup_email": {
-    "message": "E-Mail"
-  },
-  "popup_password": {
-    "message": "Passwort"
-  },
   "summarypage_loading": {
     "message": "Zusammenfassung läuft…"
   },
@@ -463,9 +448,6 @@
   },
   "modal_saved_label": {
     "message": "Lesezeit gespart"
-  },
-  "popup_email_site": {
-    "message": "Mit E-Mail anmelden oder Konto erstellen"
   },
   "popup_action_squeeze": {
     "message": "Diese Seite auspressen"

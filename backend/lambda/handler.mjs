@@ -2,10 +2,10 @@
 import { summarizeWithOpenAI } from '../src/openai.mjs';
 import { selectSummaryModel } from '../src/model-router.mjs';
 import { validateSubscription } from '../src/subscription.mjs';
-import { checkRateLimit } from '../src/rate-limit.mjs';
+import { checkRateLimit, checkWindowLimit } from '../src/rate-limit.mjs';
 import { fetchWebContent, assertPublicUrl, extractPdfText } from '../src/web-fetcher.mjs';
 import { transcribeMedia } from '../src/transcribe.mjs';
-import { CONTENT_LIMITS, PLAN_POLICY, publicLimits, applyOverrides, effectiveValues, POLICY_STATE } from '../src/policy.mjs';
+import { CONTENT_LIMITS, PLAN_POLICY, publicLimits, applyOverrides, effectiveValues, POLICY_STATE, PREMIUM_DAILY_CAP, ANALYTICS_EVENTS_PER_IP_PER_MINUTE } from '../src/policy.mjs';
 import { CONFIG_SCHEMA, validateConfig, checkConsistency, readActiveConfig, writeConfig, listConfigVersions } from '../src/config-store.mjs';
 import { createJob, getJob, updateJob, publicJobView, countUserJobs, reserveSlot, releaseSlot, MAX_ACTIVE_JOBS, MAX_JOBS_PER_DAY, MAX_MINUTES_PER_DAY } from '../src/transcribe-jobs.mjs';
 import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
@@ -21,7 +21,7 @@ import { apiErrorBody } from '../src/errors.mjs';
 // Incluso nell'envelope di ogni risposta per correlazione client/log.
 let currentRequestId = null;
 import { handleGoogleAuth } from '../src/auth-google.mjs';
-import { logSummaryEvent, logClientEvent, logEvent, ALLOWED_EVENT_TYPES, CLIENT_ALLOWED_EVENT_TYPES, getUserStats, getGlobalStats, getTrendingDomains } from '../src/analytics.mjs';
+import { logSummaryEvent, logClientEvent, logEvent, ALLOWED_EVENT_TYPES, CLIENT_ALLOWED_EVENT_TYPES, getUserStats, getGlobalStats, getTrendingDomains, deleteUserEvents } from '../src/analytics.mjs';
 import { computePortfolioMetrics } from '../src/dashboard.mjs';
 import { dashboardHtml } from '../src/dashboard-page.mjs';
 import { getSecret } from '../src/secrets.mjs';
@@ -44,10 +44,11 @@ import {
     createPortalSession,
     reactivateSubscription,
     deleteUserSubscription,
+    deleteStripeCustomers,
     canDeleteLocalData,
     getBrandPricing
 } from '../src/payments.mjs';
-import { deleteUser, updateMarketingConsent } from '../src/dynamodb.mjs';
+import { deleteUser, updateMarketingConsent, markTrialUsed } from '../src/dynamodb.mjs';
 
 // Origins are deployment configuration.  Do not ship a fake extension ID or
 // fall back to a wildcard: callers from an unlisted web origin receive no CORS
@@ -235,6 +236,19 @@ export async function summarizeUrlHandler(event) {
 
         // Verifica limiti piano (per-brand)
         const usageCheck = canUserSummarize(user, brandId);
+        if (usageCheck.canSummarize && getEntitlement(user, brandId).plan === 'premium') {
+            try {
+                await checkWindowLimit(`premiumday:${user.id}`, 'day', PREMIUM_DAILY_CAP);
+            } catch (e) {
+                const over = /Rate limit exceeded/.test(String(e?.message));
+                await logFailed(over ? 'PREMIUM_DAILY_CAP' : 'RATE_LIMIT_UNAVAILABLE');
+                return createResponse(429, apiErrorBody('USAGE_LIMIT_EXCEEDED', {
+                    error: over ? `Hai raggiunto ${PREMIUM_DAILY_CAP} riassunti oggi. Il conteggio riparte domani.` : 'Servizio momentaneamente occupato, riprova tra poco.',
+                    brand: brandId,
+                    plan: 'premium'
+                }));
+            }
+        }
         if (!usageCheck.canSummarize) {
             await logFailed('USAGE_LIMIT_EXCEEDED');
             return createResponse(429, apiErrorBody('USAGE_LIMIT_EXCEEDED', {
@@ -440,10 +454,11 @@ export async function summarizeUrlHandler(event) {
         const openaiTime = Date.now() - openaiStartTime;
         console.log('[TIMING] OpenAI call took:', openaiTime, 'ms');
 
-        console.log('Summary object received:', JSON.stringify(summary, null, 2));
+        // Il testo del riassunto non va nei log: dice cosa ha letto l'utente.
+        console.log('Summary received, keys:', Object.keys(summary || {}).join(','));
 
         if (!summary || (!summary.text && !summary.output)) {
-            console.error('Summary object is invalid:', summary);
+            console.error('Summary object is invalid, type:', typeof summary);
             await refundUsage(user, brandId); // refund: prenotazione non onorata
             await logFailed('INVALID_OPENAI_RESPONSE');
             return createResponse(500, {
@@ -623,99 +638,21 @@ export async function authVerifyHandler(event) {
 }
 
 // Handler per login legacy (placeholder)
-export async function authLoginHandler(event) {
-    try {
-        if (event.httpMethod === 'OPTIONS') {
-            return {
-                statusCode: 200,
-                headers: getCorsHeaders(event),
-                body: ''
-            };
-        }
-        
-        if (event.httpMethod !== 'POST') {
-            return createResponse(405, { error: 'Metodo non supportato. Usa POST.' });
-        }
-
-        let body;
-        try {
-            body = JSON.parse(event.body || '{}');
-        } catch {
-            return createResponse(400, { error: 'Body della richiesta non valido', code: 'INVALID_JSON' });
-        }
-
-        const { email, password } = body;
-        if (!email || !password) {
-            return createResponse(400, { error: 'Email e password richieste' });
-        }
-
-        // Tentativi per email (finestre minuto/ora/giorno di policy.RATE_LIMITS): senza,
-        // le password erano indovinabili senza limite. Fail closed se la tabella non risponde.
-        try {
-            await checkRateLimit(`auth:${String(email).trim().toLowerCase()}`);
-        } catch {
-            return createResponse(429, { error: 'Troppi tentativi. Riprova più tardi.', code: 'RATE_LIMITED' });
-        }
-        const result = await loginWithEmail(email, password);
-        const { authToken, ...user } = result;
-
-        return createResponse(200, {
-            authToken,
-            user
-        });
-    } catch (error) {
-        console.error('Error in authLoginHandler:', error);
-        const message = error.message || 'Login fallito';
-        const status = message.includes('Credenziali') ? 401 : 400;
-        return createResponse(status, { error: message });
+// Accesso solo con Google (decisione 2026-11-22): la registrazione con email e
+// password non verificava l'indirizzo, quindi permetteva account gratuiti infiniti
+// e di occupare l'email di un altro. Gli endpoint restano per rispondere con un
+// messaggio chiaro alle versioni vecchie dell'estensione.
+function passwordLoginGone(event) {
+    if (event.httpMethod === 'OPTIONS') {
+        return { statusCode: 200, headers: getCorsHeaders(event), body: '' };
     }
+    return createResponse(410, {
+        error: "L'accesso con email e password non è più disponibile. Accedi con Google: con la stessa email ritrovi il tuo account.",
+        code: 'PASSWORD_LOGIN_REMOVED'
+    });
 }
-
-export async function authRegisterHandler(event) {
-    try {
-        if (event.httpMethod === 'OPTIONS') {
-            return {
-                statusCode: 200,
-                headers: getCorsHeaders(event),
-                body: ''
-            };
-        }
-        
-        if (event.httpMethod !== 'POST') {
-            return createResponse(405, { error: 'Metodo non supportato. Usa POST.' });
-        }
-
-        let body;
-        try {
-            body = JSON.parse(event.body || '{}');
-        } catch {
-            return createResponse(400, { error: 'Body della richiesta non valido', code: 'INVALID_JSON' });
-        }
-
-        const { email, password, name } = body;
-        if (!email || !password) {
-            return createResponse(400, { error: 'Email e password richieste' });
-        }
-
-        // Tentativi per email (finestre minuto/ora/giorno di policy.RATE_LIMITS): senza,
-        // le password erano indovinabili senza limite. Fail closed se la tabella non risponde.
-        try {
-            await checkRateLimit(`auth:${String(email).trim().toLowerCase()}`);
-        } catch {
-            return createResponse(429, { error: 'Troppi tentativi. Riprova più tardi.', code: 'RATE_LIMITED' });
-        }
-        const result = await registerWithEmail(email, password, name);
-        const { authToken, ...user } = result;
-
-        return createResponse(201, {
-            authToken,
-            user
-        });
-    } catch (error) {
-        console.error('Error in authRegisterHandler:', error);
-        return createResponse(400, { error: error.message || 'Registrazione fallita' });
-    }
-}
+export async function authLoginHandler(event) { return passwordLoginGone(event); }
+export async function authRegisterHandler(event) { return passwordLoginGone(event); }
 
 // Handler per health check
 export async function healthHandler(event) {
@@ -736,6 +673,9 @@ export async function accountDeleteHandler(event) {
     if (event.httpMethod === 'OPTIONS') {
         return { statusCode: 200, headers: getCorsHeaders(event), body: '' };
     }
+    if (event.httpMethod !== 'POST' && event.httpMethod !== 'DELETE') {
+        return createResponse(405, { error: 'Metodo non supportato. Usa POST.' });
+    }
     let user;
     try {
         user = await requireAuth(event);
@@ -755,8 +695,16 @@ export async function accountDeleteHandler(event) {
                 retryable: true
             });
         }
+        // L'impronta va scritta PRIMA di cancellare l'utente: se fallisse dopo,
+        // chi si riregistra riavrebbe le prove gratuite.
+        await markTrialUsed(user.email);
         await deleteUser(user.id);
-        console.log('Account deleted:', user.id);
+        // Pulizia del resto: un errore qui non riporta in vita l'account, si registra.
+        const customerIds = [...(subs.customerIds || []),
+            ...Object.values(user.entitlements || {}).map((e) => e?.stripe_customer_id)];
+        const stripeCustomers = await deleteStripeCustomers(customerIds).catch((e) => ({ errors: 1, message: e.message }));
+        const events = await deleteUserEvents(user.id).catch((e) => { console.error('Cancellazione eventi fallita:', e.message); return -1; });
+        console.log('Account deleted:', user.id, JSON.stringify({ stripeCustomers, events }));
         return createResponse(200, { deleted: true, userId: user.id });
     } catch (error) {
         console.error('Account deletion error:', error.message);
@@ -820,10 +768,19 @@ export async function analyticsEventHandler(event) {
     let user = null;
     try { user = await requireAuth(event); } catch { /* anonimo */ }
 
+    // Endpoint senza login: tetto per indirizzo IP, altrimenti chiunque puo'
+    // gonfiare le metriche e i costi di scrittura. Oltre il tetto l'evento si
+    // scarta in silenzio (200), cosi' l'estensione non ritenta.
+    const ip = event.requestContext?.identity?.sourceIp || 'unknown';
+    try {
+        await checkWindowLimit(`evt:${ip}`, 'minute', ANALYTICS_EVENTS_PER_IP_PER_MINUTE);
+    } catch {
+        return createResponse(200, { logged: false, event_type: body.event_type, brand: brandId });
+    }
+
     const eventId = await logClientEvent({
         eventType: body.event_type,
         userId: user?.id || null,
-        userEmail: user?.email || null,
         userPlan: user ? getEntitlement(user, brandId).plan : null,
         brandId,
         url: typeof body.url === 'string' ? body.url : undefined,
@@ -874,7 +831,7 @@ async function dashboardAuthorized(event) {
         try { const key = await getSecret('DASHBOARD_ADMIN_KEY'); if (adminSessionValid(cookie, key)) return true; }
         catch { /* chiave non configurata */ }
     }
-    const provided = event.headers?.['x-admin-key'] || event.headers?.['X-Admin-Key'] || event.queryStringParameters?.key;
+    const provided = event.headers?.['x-admin-key'] || event.headers?.['X-Admin-Key'];
     if (provided) {
         try { const key = await getSecret('DASHBOARD_ADMIN_KEY'); if (key && safeEqual(provided, key)) return true; }
         catch { /* chiave non configurata */ }
@@ -950,6 +907,29 @@ export async function adminDashboardHandler(event) {
     // La shell HTML era servita senza autenticazione. Non contiene dati ne'
     // segreti, ma divulga l'esistenza e la forma della dashboard interna: con la
     // chiave gia' richiesta da /admin/metrics, non c'e' motivo di lasciarla aperta.
+    // Accesso: modulo con la chiave inviata in POST (mai nell'indirizzo, che
+    // finisce in cronologia e nei log). Se giusta, cookie di sessione e ritorno
+    // alla pagina con GET.
+    if (event.httpMethod === 'POST') {
+        let provided = '';
+        try {
+            const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : (event.body || '');
+            provided = new URLSearchParams(raw).get('key') || '';
+        } catch { /* corpo non valido */ }
+        let key = null;
+        try { key = await getSecret('DASHBOARD_ADMIN_KEY'); } catch { /* non configurata */ }
+        if (key && provided && safeEqual(provided, key)) {
+            return {
+                statusCode: 303,
+                headers: {
+                    Location: event.path || '/admin/dashboard',
+                    'Set-Cookie': `adm_session=${adminSessionToken(key)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${ADMIN_SESSION_MAX_AGE_S}`,
+                    'Cache-Control': 'no-store'
+                },
+                body: ''
+            };
+        }
+    }
     if (!(await dashboardAuthorized(event))) {
         return {
             statusCode: 401,
@@ -959,7 +939,10 @@ export async function adminDashboardHandler(event) {
                 'Cache-Control': 'no-store',
                 'WWW-Authenticate': 'Bearer realm="admin"'
             },
-            body: '<!doctype html><meta charset="utf-8"><title>401</title><p>Accesso non autorizzato.</p>'
+            body: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accesso</title>'
+                + '<form method="post" style="font:15px system-ui;max-width:320px;margin:15vh auto;display:grid;gap:10px">'
+                + '<label for="k">Chiave admin</label><input id="k" name="key" type="password" autocomplete="current-password" required autofocus>'
+                + '<button type="submit">Entra</button></form>'
         };
     }
     // Sessione firmata: la pagina ripulisce la chiave dall'URL, quindi senza

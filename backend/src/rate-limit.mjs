@@ -99,6 +99,13 @@ async function checkAndUpdateRateLimit(apiKey, window, config, brand = '') {
     }
 }
 
+// Un solo contatore su una finestra (minute|hour|day) con limite proprio.
+// Lancia 'Rate limit exceeded' oltre il limite; altri errori risalgono.
+const WINDOW_MS = { minute: 60 * 1000, hour: 60 * 60 * 1000, day: 24 * 60 * 60 * 1000 };
+export async function checkWindowLimit(key, window, limit) {
+    return checkAndUpdateRateLimit(key, window, { window: WINDOW_MS[window], limit });
+}
+
 // Funzione principale per verificare tutti i rate limits
 export async function checkRateLimit(apiKey, brand = '') {
     try {

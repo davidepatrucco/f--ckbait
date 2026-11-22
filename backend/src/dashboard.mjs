@@ -127,7 +127,8 @@ export async function computePortfolioMetrics({ days = 30 } = {}) {
         ExpressionAttributeValues: { ':from': fromTs }
     });
     // Utenti + entitlements per brand.
-    const userItems = await scanAll({ TableName: USERS_TABLE });
+    // Le righe 'trialused#...' sono impronte di account cancellati, non utenti.
+    const userItems = (await scanAll({ TableName: USERS_TABLE })).filter((u) => !String(u.id || '').startsWith('trialused#'));
 
     const brands = listBrands();
     const perBrand = new Map(brands.map(b => [b, emptyBrandAgg()]));

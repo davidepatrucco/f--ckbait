@@ -12,7 +12,7 @@
 //   <lang>/faq.html
 //   <lang>/thank-you.html    checkout return pages (noindex)
 //   <lang>/canceled.html
-//   <lang>/login.html        email sign-in for the extension (noindex)
+//   <lang>/login.html        Google-only sign-in notice (noindex)
 //
 // Templates use three placeholder kinds:
 //   {{key}}      brand/page value, HTML-escaped
@@ -315,9 +315,7 @@ export function generateBrand(brandId, year, dicts) {
           heroAb: heroAbScript(t, vars),
           credits: creditsHtml(site.credits),
           // "<" escaped so no summary text can close the <script> element.
-          squeezeData: JSON.stringify(site.squeeze[lang] || {}).replace(/</g, '\\u003c'),
-          loginShort: JSON.stringify(t.login_err_short || '').replace(/</g, '\\u003c'),
-          loginOk: JSON.stringify(t.login_ok || '').replace(/</g, '\\u003c')
+          squeezeData: JSON.stringify(site.squeeze[lang] || {}).replace(/</g, '\\u003c')
         }
       };
       const { out, missing } = render(readFileSync(join(TEMPLATE_DIR, `${page}.html`), 'utf8'), ctx);

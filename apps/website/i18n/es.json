@@ -130,12 +130,5 @@
   "footer_images": "Imágenes",
   "f_send_btn": "Resumir esta página",
   "login_title": "Inicia sesión en {{displayName}}",
-  "login_text": "Inicia sesión aquí con email y contraseña: el navegador puede rellenar la contraseña guardada. Al terminar, la extensión queda conectada.",
-  "login_email": "Email",
-  "login_password": "Contraseña",
-  "login_signin": "Iniciar sesión",
-  "login_register": "Crear cuenta",
-  "login_ok": "Listo, ya has entrado. Puedes cerrar esta pestaña y usar la extensión.",
-  "login_err_short": "Escribe tu email y una contraseña de al menos 8 caracteres.",
-  "login_noext": "Para iniciar sesión necesitas la extensión {{displayName}} instalada en este navegador. Instálala, recarga esta página y vuelve a intentarlo."
+  "login_text": "El acceso es solo con Google. Abre la extensión {{displayName}} en la barra del navegador y elige Iniciar sesión con Google."
 }

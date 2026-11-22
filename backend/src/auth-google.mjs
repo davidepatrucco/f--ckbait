@@ -2,7 +2,7 @@
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { SecretsManager } from './secrets.mjs';
-import { getUserByEmail, createUser, updateLastLogin, dropPasswordLogin } from './dynamodb.mjs';
+import { getUserByEmail, createUser, updateLastLogin, dropPasswordLogin, hasUsedTrial } from './dynamodb.mjs';
 import { getEntitlement } from './auth.mjs';
 import { DEFAULT_BRAND } from './brands.mjs';
 import * as jose from 'jose';
@@ -91,7 +91,7 @@ export async function handleGoogleAuth(event) {
         let picture = payload.picture;
         let sub = payload.sub;
         
-        console.log('[AUTH] ID token verificato per:', email);
+        console.log('[AUTH] ID token verificato');
         
         // STEP 3: (Opzionale) Ottieni info aggiornate da userinfo endpoint
         if (access_token) {
@@ -131,6 +131,9 @@ export async function handleGoogleAuth(event) {
                 picture,
                 googleId: sub,
                 plan: 'free',
+                // Chi ha gia' cancellato un account con questa email non riceve di
+                // nuovo le prove iniziali; il limite giornaliero gratuito resta.
+                ...(await hasUsedTrial(email).catch(() => false) ? { trialRemaining: 0 } : {}),
                 createdAt: new Date().toISOString(),
                 lastLogin: new Date().toISOString()
             });
