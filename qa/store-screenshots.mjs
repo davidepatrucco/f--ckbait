@@ -211,14 +211,18 @@ try {
         await openModal(v.url());
         console.log('  3: stato', await done.catch((e) => e.message));
         await v.waitForTimeout(2500);
-        await compose(3, img(await v.screenshot()));
+        // YouTube a volte blocca page.screenshot (attesa dei font): si passa dal protocollo DevTools.
+        const cdp = await ctx.newCDPSession(v);
+        const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        await compose(3, img(Buffer.from(data, 'base64')));
         await v.close();
     }
 
     // 4. PDF: stesso messaggio che invia il popup; il risultato apre in una scheda
     if (want(4)) {
         const helper = await ctx.newPage();
-        await helper.goto(`chrome-extension://${extId}/popup.html`);
+        // history.html e non popup.html: il popup puo' chiudersi da solo.
+        await helper.goto(`chrome-extension://${extId}/history.html`);
         await helper.waitForTimeout(1500);
         await seed();
         const done = waitSummary(240000);
@@ -242,7 +246,7 @@ try {
         await hp.close();
     }
 } catch (e) {
-    console.error('errore:', e.message);
+    console.error('errore:', e.stack);
     process.exitCode = 1;
 } finally {
     await ctx.close().catch(() => {});
