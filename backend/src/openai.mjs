@@ -43,6 +43,7 @@ const SUMMARY_PROFILES = {
     detailed: { savingsPercent: 80 }
 };
 const WORDS_PER_MINUTE = 220;
+const WORDS_PER_BULLET = 40;
 const MAX_SUMMARY_WORDS = Number.parseInt(process.env.SUMMARY_MAX_WORDS || '1500', 10);
 const countWords = (text) => String(text || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -96,7 +97,9 @@ export function buildSummaryPlan(content) {
     const savingsPercent = squeeze !== null
         ? (100 - squeeze)
         : (isVideo ? Math.min(profile.savingsPercent, 75) : profile.savingsPercent);
-    const bulletCap = isVideo ? 15 : 12;
+    // Punti brevi: ~40 parole l'uno (una o due frasi). La lunghezza totale scelta
+    // dall'utente resta la stessa, cambia solo in quanti punti e' divisa.
+    const bulletCap = 30;
     const targetWords = Math.max(1, Math.min(
         MAX_SUMMARY_WORDS,
         Math.floor(sourceEquivalentWords * ((100 - savingsPercent) / 100))
@@ -106,7 +109,7 @@ export function buildSummaryPlan(content) {
         savingsPercent,
         sourceEquivalentWords,
         targetWords,
-        bulletCount: Math.max(1, Math.min(bulletCap, Math.ceil(targetWords / 90)))
+        bulletCount: Math.max(1, Math.min(bulletCap, Math.ceil(targetWords / WORDS_PER_BULLET)))
     };
 }
 
