@@ -203,18 +203,15 @@
     .faq { display: grid; grid-template-columns: repeat(12, 1fr); }
     .faq > * { grid-column: 3 / 11; }
     .faq h2 { margin-bottom: 72px; }
-    .drawer details { position: relative; padding: 0 28px; margin-top: 40px; }
-    .drawer details:nth-child(3n+1) { background: var(--pale); }
-    .drawer details:nth-child(3n+2) { background: var(--tone); }
-    .drawer details:nth-child(3n) { background: var(--primary); }
-    .drawer details:nth-child(3n+1) .tab { background: var(--pale); } .drawer details:nth-child(3n+2) .tab { background: var(--tone); } .drawer details:nth-child(3n) .tab { background: var(--primary); }
-    .drawer .tab { position: absolute; top: -40px; height: 40px; width: 200px; display: flex; align-items: center; padding: 0 20px; font-size: var(--step-small); background: inherit; border-radius: 14px 14px 0 0; }
-    .drawer details:nth-child(1) .tab { left: 0; } .drawer details:nth-child(2) .tab { left: 130px; } .drawer details:nth-child(3) .tab { left: 260px; }
-    .drawer details:nth-child(4) .tab { left: 390px; } .drawer details:nth-child(5) .tab { left: 520px; } .drawer details:nth-child(6) .tab { left: 650px; }
-    .drawer summary { background: inherit; list-style: none; cursor: pointer; font-size: var(--step-lead); font-weight: 500; min-height: 56px; display: flex; align-items: center; padding-block: 8px; }
+    .drawer { border-top: 2px solid var(--ink); }
+    .drawer details { border-bottom: 1px solid #d9d9d2; }
+    .drawer details[open] { background: var(--pith); }
+    .drawer summary { list-style: none; cursor: pointer; font-size: var(--step-lead); font-weight: 500; min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 20px; }
     .drawer summary::-webkit-details-marker { display: none; }
-    .drawer details p { font-size: var(--step-body); max-width: 50ch; padding-bottom: 28px; }
+    .drawer summary::after { content: "+"; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-size: 24px; font-weight: 500; line-height: 1; }
+    .drawer details[open] summary::after { content: "\2212"; }
     .drawer details[open] summary { font-weight: 600; }
+    .drawer details p { font-size: var(--step-body); max-width: 60ch; padding: 0 20px 28px; }
     .faq .more { margin-top: 40px; font-weight: 600; }
 
     /* Closing band: the whole band is the action. */
@@ -299,10 +296,8 @@
       .price-more { grid-template-columns: 1fr; margin-top: 56px; }
       .faq > * { grid-column: 1 / -1; }
       .faq h2 { font-size: 9vw; margin-bottom: 56px; }
-      .drawer details { padding: 0 20px; }
-      .drawer .tab { width: 120px; padding: 0 14px; font-size: var(--step-small); }
-      .drawer details:nth-child(2) .tab { left: 48px; } .drawer details:nth-child(3) .tab { left: 96px; }
-      .drawer details:nth-child(4) .tab { left: 144px; } .drawer details:nth-child(5) .tab { left: 192px; } .drawer details:nth-child(6) .tab { left: 240px; }
+      .drawer summary { padding: 12px 12px; min-height: 64px; }
+      .drawer details p { padding: 0 12px 24px; }
       .band { min-height: 46svh; border-radius: 32px 32px 0 0; }
       .band-line { font-size: var(--step-body); max-width: 18ch; }
       .band-arrow { width: 32px; height: 32px; }
