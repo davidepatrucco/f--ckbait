@@ -200,6 +200,13 @@
     .price-more a { font-weight: 600; }
 
     /* FAQ: index cards in a drawer, one open at a time. */
+    .promo-play, .promo iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 28px; overflow: hidden; }
+    .promo-play { position: relative; padding: 0; cursor: pointer; background: var(--primary); font: inherit; }
+    .promo-play img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .promo-btn { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: var(--ink); }
+    .promo-btn::after { content: ""; position: absolute; left: 39px; top: 30px; border-style: solid; border-width: 18px 0 18px 28px; border-color: transparent transparent transparent #fff; }
+    .promo-label { position: absolute; left: 24px; bottom: 20px; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 30px; font-weight: 600; font-size: var(--step-small); }
+    .promo-play:hover .promo-btn, .promo-play:focus-visible .promo-btn { transform: scale(1.08); }
     .faq { display: grid; grid-template-columns: repeat(12, 1fr); }
     .faq > * { grid-column: 3 / 11; }
     .faq h2 { margin-bottom: 72px; }

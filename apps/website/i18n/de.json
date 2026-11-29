@@ -130,5 +130,6 @@
   "footer_images": "Bilder",
   "f_send_btn": "Diese Seite zusammenfassen",
   "login_title": "Bei {{displayName}} anmelden",
-  "login_text": "Öffne {{displayName}} über die Chrome-Symbolleiste und melde dich mit deinem Google-Konto an."
+  "login_text": "Öffne {{displayName}} über die Chrome-Symbolleiste und melde dich mit deinem Google-Konto an.",
+  "video_title": "In 30 Sekunden sehen, wie es funktioniert"
 }

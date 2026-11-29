@@ -130,5 +130,6 @@
   "footer_images": "Images",
   "f_send_btn": "Summarize this page",
   "login_title": "Sign in to {{displayName}}",
-  "login_text": "Open {{displayName}} from the Chrome toolbar and sign in with your Google account."
+  "login_text": "Open {{displayName}} from the Chrome toolbar and sign in with your Google account.",
+  "video_title": "See how it works in 30 seconds"
 }

@@ -130,5 +130,6 @@
   "footer_images": "Imágenes",
   "f_send_btn": "Resumir esta página",
   "login_title": "Inicia sesión en {{displayName}}",
-  "login_text": "Abre {{displayName}} desde la barra de Chrome e inicia sesión con tu cuenta de Google."
+  "login_text": "Abre {{displayName}} desde la barra de Chrome e inicia sesión con tu cuenta de Google.",
+  "video_title": "Mira cómo funciona en 30 segundos"
 }

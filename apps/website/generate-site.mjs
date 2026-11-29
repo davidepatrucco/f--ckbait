@@ -154,6 +154,7 @@ function brandVars(brand, year) {
     onPrimary: onColor(c.primary),
     siteUrl,
     chromeStoreUrl: (brand.urls && brand.urls.chromeStore) || '',
+    video: (brand.site && brand.site.video) || {},
     year
   };
 }
@@ -172,6 +173,18 @@ function hreflangTags(page, siteUrl) {
   const tags = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${siteUrl}/${l}/${file}">`);
   tags.push(`<link rel="alternate" hreflang="x-default" href="${siteUrl}/en/${file}">`);
   return tags.join('\n  ');
+}
+
+// Promo video: a click-to-load facade, so nothing is requested from YouTube until the
+// visitor presses play. Languages without their own cut fall back to the English one.
+function videoTag(vars, t, lang) {
+  const ids = vars.video || {};
+  const key = ids[lang] ? lang : 'en';
+  const id = ids[key];
+  if (!/^[\w-]{11}$/.test(id || '')) return '';
+  const label = htmlEscape(t.video_title);
+  const src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  return `<section class="s promo wrap" aria-label="${label}"><button type="button" class="promo-play" aria-label="${label}" onclick="this.outerHTML='&lt;iframe src=&quot;${src}&quot; title=&quot;${label}&quot; allow=&quot;autoplay; encrypted-media; picture-in-picture&quot; allowfullscreen&gt;&lt;/iframe&gt;'"><img src="/assets/site/promo-${key}.jpg?v=${vars.assetV}" alt="" width="1280" height="720" loading="lazy"><span class="promo-btn" aria-hidden="true"></span><span class="promo-label">${label}</span></button></section>`;
 }
 
 function ctaTag(vars, t) {
@@ -311,6 +324,7 @@ export function generateBrand(brandId, year, dicts) {
           langLinks: langLinks(page, lang, dicts, false),
           langLinksInline: langLinks(page, lang, dicts, true),
           ctaTag: ctaTag(vars, t),
+          videoTag: videoTag(vars, t, lang),
           ctaBand: ctaBand(vars, t),
           heroAb: heroAbScript(t, vars),
           credits: creditsHtml(site.credits),

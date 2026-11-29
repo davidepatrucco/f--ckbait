@@ -61,6 +61,10 @@
   },
   "site": {
     "url": "https://lemonsqueezer.app",
-    "login": true
+    "login": true,
+    "video": {
+      "it": "If5ScQ05Oec",
+      "en": "rVOYaRtNg64"
+    }
   }
 }

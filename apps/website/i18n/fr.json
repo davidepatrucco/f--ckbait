@@ -130,5 +130,6 @@
   "footer_images": "Images",
   "f_send_btn": "Résumer cette page",
   "login_title": "Connecte-toi à {{displayName}}",
-  "login_text": "Ouvre {{displayName}} depuis la barre d’outils de Chrome et connecte-toi avec ton compte Google."
+  "login_text": "Ouvre {{displayName}} depuis la barre d’outils de Chrome et connecte-toi avec ton compte Google.",
+  "video_title": "Découvrez comment ça marche en 30 secondes"
 }
