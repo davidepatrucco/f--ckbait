@@ -26,13 +26,13 @@ const want = (n) => !ONLY || ONLY.includes(String(n));
 
 const SET = {
     it: {
-        article: 'https://it.wikipedia.org/wiki/Caff%C3%A8',
+        article: 'https://it.wikipedia.org/wiki/Limone',
         video: process.env.VIDEO_URL || 'https://www.youtube.com/watch?v=_T8cn2J13-4',
         pdf: process.env.PDF_URL || 'https://it.wikipedia.org/api/rest_v1/page/pdf/Vulcano',
         captions: ['Il riassunto direttamente nell’articolo', 'Scegli la lunghezza del riassunto', 'Riassumi un video di YouTube a partire dai sottotitoli', 'Riassumi i PDF con Premium', 'Ritrova i riassunti nella cronologia']
     },
     en: {
-        article: 'https://en.wikipedia.org/wiki/Coffee',
+        article: 'https://en.wikipedia.org/wiki/Lemon',
         video: process.env.VIDEO_URL || 'https://www.youtube.com/watch?v=_T8cn2J13-4',
         pdf: process.env.PDF_URL || 'https://en.wikipedia.org/api/rest_v1/page/pdf/Volcano',
         captions: ['Read the summary right in the article', 'Pick how long you want the summary to be', 'Summarize a YouTube video from its subtitles', 'Summarize a PDF with Premium', 'Find past summaries in your history']
@@ -179,8 +179,8 @@ try {
     if (want(1)) {
         const done = waitSummary();
         await openModal(SET.article, 10);
-        console.log('  1: stato', await done);
-        await page.waitForTimeout(2500);
+        console.log('  1: stato', await done.catch((e) => e.message));
+        await page.waitForTimeout(6000);
         await compose(1, img(await page.screenshot()));
     }
 
