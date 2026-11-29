@@ -117,7 +117,7 @@ export function render(template, ctx) {
 // Dictionary strings may reference brand values ({{displayName}}): resolved BEFORE escaping,
 // once, so the brand name is escaped exactly one time like every other value.
 function interpolate(str, vars) {
-  return String(str).replace(/\{\{(\w+)\}\}/g, (w, k) => (k in vars ? vars[k] : w));
+  return String(str).replace(/\{\{\{?(\w+)\}?\}\}/g, (w, k) => (k in vars ? vars[k] : w));
 }
 
 function loadBrand(brandId) {
