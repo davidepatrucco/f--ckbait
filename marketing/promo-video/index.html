@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"lang","type":"string","label":"Language (it|en)","default":"it"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Switzer; font-weight: 400; src: url(assets/switzer-400.woff2); }
+      @font-face { font-family: Switzer; font-weight: 500; src: url(assets/switzer-500.woff2); }
+      @font-face { font-family: Switzer; font-weight: 600; src: url(assets/switzer-600.woff2); }
+      @font-face { font-family: Switzer; font-weight: 800; src: url(assets/switzer-800.woff2); }
+      :root { --yellow: #FFD400; --deep: #FFB800; --black: #0D1117; --white: #fff; --gray: #F2F4F7; --line: #D9DEE5; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--yellow); }
+      #root { position: relative; width: 1920px; height: 1080px; font-family: Switzer, sans-serif; color: var(--black); overflow: hidden; }
+      .scene { position: absolute; inset: 0; overflow: hidden; }
+
+      /* A — hook */
+      #hook { background: var(--yellow); display: flex; flex-direction: column; justify-content: center; padding: 0 140px; }
+      .big { font-weight: 800; font-size: 168px; line-height: 1.12; letter-spacing: -0.045em; }
+      .mask { overflow: hidden; padding-bottom: 14px; }
+      .mask > span { display: block; }
+
+      /* B/C — browser + modal */
+      #page { background: var(--yellow); }
+      #browser { position: absolute; left: 160px; top: 90px; width: 1600px; height: 1100px; background: var(--white); border-radius: 28px; box-shadow: 0 40px 90px rgba(13,17,23,.28); overflow: hidden; }
+      #bar { height: 84px; background: var(--gray); display: flex; align-items: center; gap: 14px; padding: 0 30px; border-bottom: 2px solid var(--line); position: relative; z-index: 2; }
+      .dot { width: 18px; height: 18px; border-radius: 50%; background: #C9CFD8; }
+      #addr { margin-left: 26px; flex: 1; height: 52px; border-radius: 26px; background: var(--white); display: flex; align-items: center; padding: 0 26px; font-size: 28px; color: #5B6470; }
+      #tool { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative; }
+      #tool img { width: 44px; height: 44px; }
+      #ring { position: absolute; inset: -6px; border-radius: 22px; border: 6px solid var(--yellow); opacity: 0; }
+      #doc { position: absolute; left: 0; right: 0; top: 84px; padding: 60px 150px; }
+      #doc h1 { font-family: Georgia, serif; font-weight: 400; font-size: 68px; margin-bottom: 26px; }
+      .ln { height: 20px; border-radius: 10px; background: #E3E7ED; margin-bottom: 22px; }
+      .h2 { height: 30px; width: 34%; border-radius: 12px; background: #C3CAD4; margin: 44px 0 30px; }
+      #mins { position: absolute; right: 60px; top: 130px; z-index: 3; background: var(--black); color: var(--white); font-weight: 600; font-size: 34px; padding: 18px 30px; border-radius: 40px; }
+      #cursor { position: absolute; left: 0; top: 0; width: 54px; z-index: 6; }
+      #dim { position: absolute; inset: 0; background: rgba(13,17,23,.55); opacity: 0; z-index: 4; }
+      #modal { position: absolute; left: 430px; top: 110px; width: 1060px; background: var(--white); border-radius: 30px; overflow: hidden; z-index: 5; box-shadow: 0 50px 110px rgba(13,17,23,.5); }
+      #mhead { height: 96px; background: var(--black); color: var(--white); display: flex; align-items: center; gap: 18px; padding: 0 40px; font-weight: 600; font-size: 32px; }
+      #mhead img { width: 44px; height: 44px; }
+      #mtitle { padding: 38px 40px 30px; }
+      #mtitle b { display: block; font-weight: 600; font-size: 40px; letter-spacing: -0.02em; }
+      #mtitle span { font-size: 28px; color: #5B6470; }
+      #band { background: var(--yellow); padding: 26px 40px; display: flex; align-items: baseline; gap: 22px; }
+      #saved { font-weight: 800; font-size: 76px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+      #band small { font-size: 28px; font-weight: 500; }
+      #pts { padding: 40px 40px 52px; }
+      .pt { display: flex; gap: 24px; font-size: 31px; line-height: 1.42; margin-bottom: 30px; }
+      .pt:last-child { margin-bottom: 0; }
+      .pt i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); margin-top: 12px; }
+
+      /* D — sources */
+      #kinds { background: var(--black); color: var(--white); padding: 120px 140px; }
+      #kinds .rows { display: flex; flex-direction: column; gap: 6px; }
+      #kinds .big { font-size: 190px; }
+      #kinds .y { color: var(--yellow); }
+      #premium { display: inline-block; vertical-align: middle; margin-left: 34px; font-size: 40px; font-weight: 600; letter-spacing: 0; background: var(--yellow); color: var(--black); padding: 12px 28px; border-radius: 40px; }
+      #langs { position: absolute; left: 140px; bottom: 110px; display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 500; }
+      #langs .lab { margin-right: 18px; color: #AEB6C2; }
+      .chip { border: 3px solid #3A424E; padding: 12px 30px; border-radius: 40px; }
+
+      /* E — end card */
+      #end { background: var(--yellow); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+      #logo { width: 250px; height: 250px; margin-bottom: 36px; }
+      #name { font-weight: 800; font-size: 150px; letter-spacing: -0.045em; line-height: 1; }
+      #claim { font-weight: 600; font-size: 62px; letter-spacing: -0.02em; margin-top: 26px; }
+      #cta { margin-top: 62px; display: flex; align-items: center; gap: 34px; font-size: 42px; font-weight: 600; }
+      #cta b { background: var(--black); color: var(--white); padding: 24px 52px; border-radius: 60px; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="25.2" data-width="1920" data-height="1080">
+
+      <section id="hook" class="scene clip" data-start="0" data-duration="3.4" data-track-index="0">
+        <div class="mask"><span class="big" id="h1" data-t="hook1"></span></div>
+        <div class="mask"><span class="big" id="h2" data-t="hook2"></span></div>
+      </section>
+
+      <section id="page" class="scene clip" data-start="3.2" data-duration="12.8" data-track-index="1">
+        <div id="browser" data-layout-allow-overflow>
+          <div id="bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <div id="addr" data-t="addr" data-layout-allow-occlusion data-layout-allow-overlap></div>
+            <div id="tool"><img src="assets/lemon.png" alt="" /><span id="ring"></span></div>
+          </div>
+          <div id="doc" data-layout-allow-overflow>
+            <h1 data-t="h1"></h1>
+            <div id="lines"></div>
+          </div>
+          <div id="mins" data-t="mins"></div>
+        </div>
+        <div id="dim"></div>
+        <div id="modal" data-layout-allow-overflow>
+          <div id="mhead"><img src="assets/lemon.png" alt="" />LemonSqueezer</div>
+          <div id="mtitle"><b data-t="title"></b><span data-t="host"></span></div>
+          <div id="band"><span id="saved"></span><small data-t="saved"></small></div>
+          <div id="pts">
+            <div class="pt"><i></i><p data-t="p1"></p></div>
+            <div class="pt"><i></i><p data-t="p2"></p></div>
+            <div class="pt"><i></i><p data-t="p3"></p></div>
+          </div>
+        </div>
+        <svg id="cursor" data-layout-allow-overflow viewBox="0 0 24 24"><path d="M4 2l15 9.5-6.6 1.5L16 20l-3 1.4-3.5-6.9L4 19z" fill="#0D1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </section>
+
+      <section id="kinds" class="scene clip" data-start="15.8" data-duration="5" data-track-index="2">
+        <div class="rows">
+          <div class="mask"><span class="big k" data-t="k1"></span></div>
+          <div class="mask"><span class="big k" data-t="k2"></span></div>
+          <div class="mask"><span class="big k"><span class="y">PDF.</span><span id="premium" data-t="premium"></span></span></div>
+        </div>
+        <div id="langs">
+          <span class="lab" data-t="langs"></span>
+          <span class="chip">Italiano</span><span class="chip">English</span><span class="chip">Español</span><span class="chip">Français</span><span class="chip">Deutsch</span>
+        </div>
+      </section>
+
+      <section id="end" class="scene clip" data-start="20.6" data-duration="4.6" data-track-index="3">
+        <img id="logo" src="assets/lemon.png" alt="" />
+        <div id="name">LemonSqueezer</div>
+        <div id="claim" data-t="claim"></div>
+        <div id="cta"><b data-t="cta"></b><span>lemonsqueezer.app</span></div>
+      </section>
+    </div>
+
+    <script>
+      // Testi: i claim sono quelli del sito (apps/website/i18n), i tre punti sono un riassunto vero
+      // prodotto dall'estensione sulla pagina di Wikipedia (vedi store-assets/screenshots).
+      const T = {
+        it: {
+          hook1: "La vita è troppo breve", hook2: "per le pagine lunghe.",
+          h1: "Citrus × limon", title: "Citrus × limon - Wikipedia", addr: "it.wikipedia.org/wiki/Limone", host: "it.wikipedia.org", mins: "12 min di lettura",
+          saved: "di lettura risparmiati", m: "min", s: "s",
+          p1: "Il limone è un albero da frutto della famiglia delle Rutaceae, nato dall’incrocio tra l’arancio amaro e il cedro.",
+          p2: "Fu introdotto in Europa nel XIII secolo, prima in Sicilia e in Spagna.",
+          p3: "L’albero raggiunge i 3–6 metri di altezza; dalla buccia si estrae l’olio essenziale.",
+          k1: "Pagine web.", k2: "Video YouTube.", premium: "con Premium", langs: "Nella lingua che scegli",
+          claim: "Meno fuffa, più succo.", cta: "Aggiungi a Chrome"
+        },
+        en: {
+          hook1: "Life’s too short", hook2: "for long pages.",
+          h1: "Lemon", title: "Lemon - Wikipedia", addr: "en.wikipedia.org/wiki/Lemon", host: "en.wikipedia.org", mins: "16 min read",
+          saved: "of reading saved", m: "min", s: "s",
+          p1: "The lemon is a small evergreen tree, a hybrid of citron and bitter orange.",
+          p2: "Evidence points to origins in the 1st millennium BC, in what is now northeastern India.",
+          p3: "Lemon juice is about 5–6% citric acid, which gives it its sour taste.",
+          k1: "Web pages.", k2: "YouTube videos.", premium: "with Premium", langs: "In the language you choose",
+          claim: "Less fluff. More juice.", cta: "Add to Chrome"
+        }
+      };
+      const SAVED = { it: 11 * 60 + 9, en: 14 * 60 + 26 }; // secondi risparmiati, dagli screenshot reali
+      const vars = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      const lang = T[vars.lang] ? vars.lang : "it";
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[lang][el.dataset.t]; });
+
+      // Righe di testo finte: larghezze fisse, niente casualità, così ogni fotogramma è ripetibile.
+      const W = [100, 96, 99, 91, 100, 62, 0, 98, 100, 93, 97, 88, 100, 95, 40, 0, 100, 97, 92, 99, 100, 85, 96, 55, 0, 99, 94, 100, 90, 97, 100, 70, 0, 96, 100, 93, 98, 60];
+      document.getElementById("lines").innerHTML = W.map((w) => (w ? `<div class="ln" style="width:${w}%"></div>` : '<div class="h2"></div>')).join("");
+
+      const saved = document.getElementById("saved");
+      const fmt = (sec) => `${Math.floor(sec / 60)} ${T[lang].m} ${Math.round(sec % 60)} ${T[lang].s}`;
+      const count = { v: 0 };
+      saved.textContent = fmt(0);
+
+      const tl = gsap.timeline({ paused: true });
+
+      // A — hook (0 → 3.4)
+      tl.fromTo("#h1", { y: 190 }, { y: 0, duration: 0.7, ease: "power4.out" }, 0.15);
+      tl.fromTo("#h2", { y: 190 }, { y: 0, duration: 0.7, ease: "power4.out" }, 0.4);
+      tl.to("#h1", { y: -200, duration: 0.45, ease: "power3.in" }, 2.75);
+      tl.to("#h2", { y: -200, duration: 0.45, ease: "power3.in" }, 2.85);
+
+      // B — pagina lunga che scorre (3.2 → 7)
+      tl.fromTo("#browser", { y: 1100 }, { y: 0, duration: 0.8, ease: "power4.out" }, 3.2);
+      tl.fromTo("#doc", { y: 0 }, { y: -900, duration: 3.2, ease: "power1.inOut" }, 3.9);
+      tl.fromTo("#mins", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2)" }, 4.3);
+      tl.fromTo("#cursor", { x: 1250, y: 1100 }, { x: 1672, y: 128, duration: 1.1, ease: "power2.inOut" }, 5.7);
+      // clic sul limone
+      tl.to("#cursor", { scale: 0.82, duration: 0.1, yoyo: true, repeat: 1 }, 6.9);
+      tl.to("#tool img", { rotation: 360, duration: 0.9, ease: "power2.out" }, 7.0);
+      tl.fromTo("#ring", { opacity: 1, scale: 0.8 }, { opacity: 0, scale: 1.9, duration: 0.6, ease: "power2.out" }, 7.0);
+      tl.to("#cursor", { opacity: 0, duration: 0.25 }, 7.5);
+      tl.to("#mins", { opacity: 0, duration: 0.25 }, 7.3);
+
+      // C — il riassunto (7.4 → 16)
+      tl.fromTo("#dim", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 7.4);
+      tl.fromTo("#modal", { opacity: 0, scale: 0.86, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "back.out(1.5)" }, 7.5);
+      tl.fromTo(count, { v: 0 }, { v: SAVED[lang], duration: 1.3, ease: "power2.out", onUpdate: () => { saved.textContent = fmt(count.v); } }, 8.0);
+      tl.fromTo(".pt", { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.8 }, 9.0);
+      tl.to("#modal", { scale: 1.035, duration: 4.2, ease: "none" }, 11.15);
+      tl.to(".pt i", { scale: 1.7, duration: 0.25, yoyo: true, repeat: 1, ease: "power2.out", stagger: 0.9 }, 12.0);
+      tl.to("#modal", { y: -1200, duration: 0.5, ease: "power3.in" }, 15.4);
+      tl.to("#browser", { y: -1300, duration: 0.5, ease: "power3.in" }, 15.45);
+
+      // D — cosa riassume (15.8 → 20.8)
+      tl.fromTo(".k", { y: 220 }, { y: 0, duration: 0.65, ease: "power4.out", stagger: 0.55 }, 16.0);
+      tl.fromTo("#premium", { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(2.2)" }, 17.7);
+      tl.fromTo("#langs .lab", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 18.2);
+      tl.fromTo(".chip", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", stagger: 0.12 }, 18.35);
+      tl.to(".chip", { backgroundColor: "#FFD400", borderColor: "#FFD400", color: "#0D1117", duration: 0.2, stagger: 0.12 }, 19.2);
+
+      // E — chiusura (20.6 → 25.2)
+      tl.fromTo("#end", { y: 1080 }, { y: 0, duration: 0.55, ease: "power4.out" }, 20.6);
+      tl.fromTo("#logo", { scale: 0, rotation: -200 }, { scale: 1, rotation: 0, duration: 0.9, ease: "back.out(1.6)" }, 20.9);
+      tl.fromTo("#name", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 21.5);
+      tl.fromTo("#claim", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 21.95);
+      tl.fromTo("#cta", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 22.5);
+      tl.to("#cta b", { scale: 1.06, duration: 0.35, yoyo: true, repeat: 1, ease: "power1.inOut" }, 23.5);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
