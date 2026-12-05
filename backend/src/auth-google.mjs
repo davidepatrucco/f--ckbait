@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { SecretsManager } from './secrets.mjs';
 import { getUserByEmail, createUser, updateLastLogin, dropPasswordLogin, hasUsedTrial } from './dynamodb.mjs';
-import { getEntitlement } from './auth.mjs';
+import { getEntitlement, clientUsage } from './auth.mjs';
 import { DEFAULT_BRAND } from './brands.mjs';
 import * as jose from 'jose';
 
@@ -181,7 +181,7 @@ export async function handleGoogleAuth(event) {
                 // rimasto un valore fisso (limite 10) che non corrisponde a nulla,
                 // e il client lo mostrava come quota reale.
                 plan: entitlement.plan,
-                usage: entitlement.usage,
+                usage: clientUsage(entitlement),
                 trialRemaining: entitlement.trialRemaining
             }
         });

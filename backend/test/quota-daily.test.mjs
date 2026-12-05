@@ -74,3 +74,17 @@ describe('default: nessuna quota dopo le prove', () => {
         assert.equal(canUserSummarize(user, 'lemonsqueezer').canSummarize, true);
     });
 });
+
+describe('quota comunicata al client senza quota ricorrente', () => {
+    it('con prove residue il limite e il numero di prove, a prove finite e 0', async () => {
+        const { applyOverrides } = await import('../src/policy.mjs');
+        const { getEntitlement, clientUsage } = await import('../src/auth.mjs');
+        applyOverrides({});
+        const mk = (trial, plan = 'free') => getEntitlement({ entitlements: { lemonsqueezer: { plan, trial_remaining: trial, usage_used: 0, usage_limit: 10, usage_reset_date: past } } }, 'lemonsqueezer');
+        const withTrial = clientUsage(mk(3));
+        assert.equal(withTrial.limit, 3);
+        assert.ok(withTrial.used < withTrial.limit, 'la 1.3.8 non deve spegnere il pulsante');
+        const done = clientUsage(mk(0));
+        assert.ok(done.used >= done.limit, 'a prove finite il pulsante si spegne');
+    });
+});

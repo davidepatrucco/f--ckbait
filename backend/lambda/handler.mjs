@@ -12,7 +12,7 @@ import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 
 // Client Lambda per invocare il worker di trascrizione (InvocationType Event).
 const lambdaClient = new LambdaClient({ region: process.env.AWS_REGION || 'eu-west-1' });
-import { loginWithGoogle, loginWithEmail, registerWithEmail, verifyAuthToken, requireAuth, canUserSummarize, incrementUsage, refundUsage, getEntitlement } from '../src/auth.mjs';
+import { loginWithGoogle, loginWithEmail, registerWithEmail, verifyAuthToken, requireAuth, canUserSummarize, incrementUsage, refundUsage, getEntitlement, clientUsage } from '../src/auth.mjs';
 import { resolveBrandId, isValidBrand, getBrand, listBrands } from '../src/brands.mjs';
 import { ARCHITECTURE_VERSION, API_VERSION, ENVIRONMENT } from '../src/config.mjs';
 import { apiErrorBody } from '../src/errors.mjs';
@@ -422,7 +422,7 @@ export async function summarizeUrlHandler(event) {
                     cached: true,
                     cachedAt: cachedSummary.cachedAt,
                     cacheHits: cachedSummary.cacheHits,
-                    user: { usage: entHit.usage, plan: entHit.plan, trialRemaining: entHit.trialRemaining }
+                    user: { usage: clientUsage(entHit), plan: entHit.plan, trialRemaining: entHit.trialRemaining }
                 });
             }
             console.log('[CACHE] Content hash miss:', { elapsedMs: Date.now() - cacheStartTime });
@@ -532,7 +532,7 @@ export async function summarizeUrlHandler(event) {
             sourceType: hasTranscript ? 'video' : 'web',
             videoDurationSeconds: hasTranscript && Number.isFinite(videoDurationSeconds) ? videoDurationSeconds : undefined,
             brand: brandId,
-            user: { usage: entitlement.usage, plan: entitlement.plan, trialRemaining: entitlement.trialRemaining }
+            user: { usage: clientUsage(entitlement), plan: entitlement.plan, trialRemaining: entitlement.trialRemaining }
         };
         if (summary.text) {
             return createResponse(200, {
@@ -592,7 +592,7 @@ export function buildVerifyBody(user, brandId) {
         name: user.name,
         picture: user.picture,
         plan: ent.plan,
-        usage: ent.usage,
+        usage: clientUsage(ent),
         trialRemaining: ent.trialRemaining,
         // Consenso marketing letto dal record utente (default false se mai espresso).
         marketingConsent: user.marketingConsent === true,

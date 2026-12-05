@@ -255,6 +255,19 @@ export function getEntitlement(user, brandId) {
 }
 
 /**
+ * Quota come va comunicata al client. Senza quota ricorrente (limit 0) e con prove
+ * residue, le estensioni fino alla 1.3.8 spengono il pulsante perche' confrontano
+ * solo used >= limit (0 >= 0). A loro si comunica come limite il numero di prove
+ * rimaste: il pulsante resta attivo e si spegne da solo a prove finite.
+ */
+export function clientUsage(ent) {
+    if (ent.plan !== 'premium' && ent.usage.limit <= 0 && ent.trialRemaining > 0) {
+        return { ...ent.usage, used: 0, limit: ent.trialRemaining };
+    }
+    return ent.usage;
+}
+
+/**
  * Verifica se l'utente può fare un riassunto per uno specifico brand.
  * Quota indipendente per brand. Reset mensile valutato lazy.
  */
