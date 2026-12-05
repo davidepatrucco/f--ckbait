@@ -381,7 +381,7 @@ export async function summarizeUrlHandler(event) {
                 await logFailed('USAGE_LIMIT_EXCEEDED');
                 const entLim = getEntitlement(user, brandId);
                 return createResponse(429, apiErrorBody('USAGE_LIMIT_EXCEEDED', {
-                    error: 'Limite giornaliero raggiunto', brand: brandId, plan: 'free', resetDate: entLim.usage.resetDate
+                    error: 'Riassunti gratuiti esauriti', brand: brandId, plan: 'free', resetDate: entLim.usage.resetDate
                 }));
             }
             throw e;

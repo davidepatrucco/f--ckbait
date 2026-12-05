@@ -3,7 +3,7 @@
 // Il brand seleziona configurazione (prompt, schema output, quota, prezzi).
 // Nessuna logica di business brand-specifica: solo dati di configurazione.
 
-// Free = 1 summary/giorno (reset giornaliero, vedi getNextResetDate in auth.mjs).
+// Free = solo le prove iniziali; la quota giornaliera (PLAN_POLICY.free.dailySummaries) e' 0 di default.
 import { PLAN_POLICY } from './policy.mjs';
 
 // Prove gratuite iniziali (PLAN_POLICY.free.trialSummaries), consumate PRIMA che entri

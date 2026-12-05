@@ -19,7 +19,6 @@ import { v4 as uuidv4 } from 'uuid';
 
 // Configurazione
 const secretsManager = new SecretsManager();
-const FREE_PLAN_LIMIT = parseInt(process.env.FREE_PLAN_LIMIT || '1', 10);
 const PASSWORD_MIN_LENGTH = parseInt(process.env.PASSWORD_MIN_LENGTH || '8', 10);
 
 /**
@@ -61,7 +60,7 @@ export async function loginWithGoogle(googleToken) {
                 plan: 'free',
                 usage: {
                     used: 0,
-                    limit: FREE_PLAN_LIMIT,
+                    limit: getFreeLimit(DEFAULT_BRAND),
                     resetDate: getNextResetDate()
                 },
                 createdAt: new Date().toISOString(),
@@ -125,7 +124,7 @@ export async function registerWithEmail(email, password, name) {
             plan: 'free',
             usage: {
                 used: 0,
-                limit: FREE_PLAN_LIMIT,
+                limit: getFreeLimit(DEFAULT_BRAND),
                 resetDate: getNextResetDate()
             },
             createdAt: new Date().toISOString(),
@@ -240,7 +239,9 @@ export function getEntitlement(user, brandId) {
             // policy: il salvato e' una copia del giorno in cui l'entitlement e' nato, e
             // da solo non seguirebbe un aumento fatto dalla configurazione a runtime.
             // Il premium non ha limite (canUserSummarize/incrementUsage escono prima).
-            limit: Math.max(Number(raw.usage_limit) || 0, freeLimit),
+            // Policy a 0 = quota ricorrente abolita: vale anche per chi ha una copia
+            // salvata piu' alta, altrimenti i vecchi account la terrebbero per sempre.
+            limit: freeLimit <= 0 ? 0 : Math.max(Number(raw.usage_limit) || 0, freeLimit),
             resetDate: raw.usage_reset_date || null
         },
         // Prove iniziali: assenti sugli entitlement creati prima di questa funzione,
@@ -274,7 +275,7 @@ export function canUserSummarize(user, brandId = DEFAULT_BRAND) {
     if (effectiveUsed >= ent.usage.limit) {
         return {
             canSummarize: false,
-            reason: 'Limite giornaliero raggiunto',
+            reason: 'Riassunti gratuiti esauriti',
             resetDate: ent.usage.resetDate
         };
     }
@@ -314,6 +315,13 @@ export async function incrementUsage(user, brandId = DEFAULT_BRAND) {
     }
     // Data di reset assente (entitlement seminato da updateUserPlan prima del fix) vale
     // come periodo scaduto: altrimenti il contatore non ripartirebbe mai.
+    // Nessuna quota ricorrente: il ramo di reset qui sotto scrive usage_used = 1 senza
+    // guardia sul limite e regalerebbe un riassunto al giorno.
+    if (ent.usage.limit <= 0) {
+        const e = new Error('USAGE_LIMIT_REACHED');
+        e.code = 'USAGE_LIMIT_REACHED';
+        throw e;
+    }
     const expired = !ent.usage.resetDate || new Date() > new Date(ent.usage.resetDate);
     // Semina l'entitlement con i valori correnti (continuità per utenti legacy).
     // Se il compare-and-swap sul reset perde la corsa (un'altra richiesta ha gia'

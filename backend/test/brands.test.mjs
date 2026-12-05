@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import { resolveBrandId, isValidBrand, getFreeLimit, DEFAULT_BRAND, listBrands } from '../src/brands.mjs';
 import { getEntitlement, canUserSummarize } from '../src/auth.mjs';
 
+// La quota ricorrente di default e' 0 (finite le prove serve Premium). Qui si prova il
+// meccanismo giornaliero, che resta attivabile dalla configurazione: lo si accende a 1.
+import { applyOverrides as __setPolicy } from '../src/policy.mjs';
+__setPolicy({ 'plan.free.dailySummaries': 1 });
+
+
 describe('brands registry', () => {
     it('resolves valid brands and falls back to default', () => {
         assert.equal(resolveBrandId('scout'), 'scout');

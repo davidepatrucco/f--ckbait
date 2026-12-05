@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import { canUserSummarize } from '../src/auth.mjs';
 import { getFreeLimit, listBrands } from '../src/brands.mjs';
 
+// La quota ricorrente di default e' 0 (finite le prove serve Premium). Qui si prova il
+// meccanismo giornaliero, che resta attivabile dalla configurazione: lo si accende a 1.
+import { applyOverrides as __setPolicy } from '../src/policy.mjs';
+__setPolicy({ 'plan.free.dailySummaries': 1 });
+
+
 const future = new Date(Date.now() + 3600_000).toISOString();
 const past = new Date(Date.now() - 3600_000).toISOString();
 
@@ -14,7 +20,7 @@ describe('A3 quota free = 1/giorno', () => {
         const user = { entitlements: { scout: { plan: 'free', trial_remaining: 0, usage_used: 1, usage_limit: 1, usage_reset_date: future } } };
         const r = canUserSummarize(user, 'scout');
         assert.equal(r.canSummarize, false);
-        assert.match(r.reason, /giornaliero/);
+        assert.match(r.reason, /esauriti/);
     });
     it('free con 0 usi → consentito', () => {
         const user = { entitlements: { scout: { plan: 'free', trial_remaining: 0, usage_used: 0, usage_limit: 1, usage_reset_date: future } } };
@@ -45,6 +51,26 @@ describe('limite free modificato a runtime', () => {
         } finally {
             applyOverrides({});
         }
-        assert.equal(getFreeLimit('lemonsqueezer'), 1);
+        assert.equal(getFreeLimit('lemonsqueezer'), 0);
+    });
+});
+
+describe('default: nessuna quota dopo le prove', () => {
+    it('finite le prove non si riassume piu, nemmeno il giorno dopo', async () => {
+        const { applyOverrides } = await import('../src/policy.mjs');
+        const { getEntitlement, canUserSummarize, incrementUsage } = await import('../src/auth.mjs');
+        applyOverrides({});
+        assert.equal(getFreeLimit('lemonsqueezer'), 0);
+        // Copia salvata piu' alta (vecchio account) e periodo scaduto: i due casi che
+        // prima concedevano un riassunto.
+        const user = { id: 'u', entitlements: { lemonsqueezer: { plan: 'free', trial_remaining: 0, usage_used: 0, usage_limit: 10, usage_reset_date: past } } };
+        assert.equal(getEntitlement(user, 'lemonsqueezer').usage.limit, 0);
+        assert.equal(canUserSummarize(user, 'lemonsqueezer').canSummarize, false);
+        await assert.rejects(() => incrementUsage(user, 'lemonsqueezer'), { code: 'USAGE_LIMIT_REACHED' });
+    });
+    it('con prove residue si riassume', async () => {
+        const { canUserSummarize } = await import('../src/auth.mjs');
+        const user = { id: 'u', entitlements: { lemonsqueezer: { plan: 'free', trial_remaining: 2, usage_used: 0, usage_limit: 0, usage_reset_date: past } } };
+        assert.equal(canUserSummarize(user, 'lemonsqueezer').canSummarize, true);
     });
 });

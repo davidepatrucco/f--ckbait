@@ -33,7 +33,7 @@ LemonSqueezer summarizes any article or web page in seconds: the essential point
 • Works on articles, blogs, documentation and videos: YouTube and any video with subtitles
 • With Premium also PDFs (including local files) and audio transcription for videos without subtitles
 
-Free plan: 5 trial summaries, then 1 per day. Sign in with Google.
+Free plan: 5 summaries in total, then you need Premium. Sign in with Google.
 
 Built for people who read a lot and have little time: know right away whether something is worth reading. Page content is processed on the fly to create the summary and is never sold to third parties.
 

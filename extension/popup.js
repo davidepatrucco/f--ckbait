@@ -684,13 +684,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ? (trialLeft === 1
                         ? t('popup_trial_left_one', undefined, '1 free summary left')
                         : t('popup_trial_left', [String(trialLeft)], `${trialLeft} free summaries left`))
-                    : `${usage.used}/${usage.limit} ${text.summaries}`);
+                    // Senza quota ricorrente (limit 0) "0/0 riassunti" non dice nulla.
+                    : (usage.limit > 0
+                        ? `${usage.used}/${usage.limit} ${text.summaries}`
+                        : t('popup_trial_left', ['0'], '0 free summaries left')));
             
             // Aggiorna con statistiche di tempo (async)
             updateUserPlanWithStats(planText, usageText);
             
             // Disabilita bottone se limiti superati
-            if (usage.used >= usage.limit && plan === 'free') {
+            // Le prove residue contano: con limit 0 il confronto 0 >= 0 bloccherebbe
+            // il pulsante a chi non ha ancora usato nessuna prova.
+            if (!(trialLeft > 0) && usage.used >= usage.limit && plan === 'free') {
                 summarizeBtn.disabled = true;
                 const lbl = document.getElementById('summarizeLabel');
                 if (lbl) lbl.textContent = t('popup_limit_reached', undefined, 'Limit reached — upgrade to Premium');

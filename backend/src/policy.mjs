@@ -27,8 +27,8 @@ export const PLAN_POLICY = {
     free: {
         // Prove iniziali una tantum per brand, consumate prima della quota.
         trialSummaries: num('FREE_TRIAL_BONUS', 5),
-        // Quota ricorrente dopo le prove.
-        dailySummaries: num('FREE_PLAN_LIMIT', 1),
+        // Quota ricorrente dopo le prove. 0 = nessuna: finite le prove serve Premium.
+        dailySummaries: num('FREE_PLAN_LIMIT', 0),
         transcription: false,
         // I riassunti di PDF sono riservati al piano premium.
         pdf: false

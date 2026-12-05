@@ -5,6 +5,12 @@ import { getEntitlement, canUserSummarize } from '../src/auth.mjs';
 import { buildAnalyticsEvent } from '../src/analytics.mjs';
 import { createRateLimitKey } from '../src/rate-limit.mjs';
 
+// La quota ricorrente di default e' 0 (finite le prove serve Premium). Qui si prova il
+// meccanismo giornaliero, che resta attivabile dalla configurazione: lo si accende a 1.
+import { applyOverrides as __setPolicy } from '../src/policy.mjs';
+__setPolicy({ 'plan.free.dailySummaries': 1 });
+
+
 describe('E01-009/010 legacy user compatibility (shim)', () => {
     const future = new Date(Date.now() + 30 * 86400000).toISOString();
 

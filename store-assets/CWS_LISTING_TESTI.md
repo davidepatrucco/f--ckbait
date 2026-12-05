@@ -23,7 +23,7 @@ Riassume pagine web fino a 250.000 caratteri, dagli articoli e dai post di blog 
 Scegli la lunghezza del riassunto: molto breve (circa il 10% del testo), consigliato (circa il 20%) o lungo (circa il 50%). Ogni riassunto ti dice quanto tempo di lettura hai risparmiato. Puoi fare clic destro su un link e scegliere “Riassumi questo link”. Ritrovi i riassunti nella cronologia. Per accedere serve un account Google.
 
 Piani
-- Gratuito: 5 riassunti di prova, poi 1 al giorno. Per pagine web e video con sottotitoli.
+- Gratuito: 5 riassunti in tutto, poi serve Premium. Per pagine web e video con sottotitoli.
 - Premium: 1,99 € al mese o 14,99 € all’anno, IVA inclusa. Include PDF e video senza sottotitoli. Fino a 150 riassunti al giorno e 300 minuti di audio al mese. Disdici quando vuoi dall’estensione. Se hai un codice sconto, puoi inserirlo prima di pagare.
 - Business: scrivici per un piano su misura.
 
@@ -61,7 +61,7 @@ Summarize web pages up to 250,000 characters long, including articles, blog post
 Choose the summary length: very short (about 10% of the original text), recommended (about 20%) or long (about 50%). Each summary shows how much reading time you saved. You can also right-click a link and choose “Summarize this link”. Find past summaries in your history. You’ll need a Google account to sign in.
 
 Plans
-- Free: 5 trial summaries, then 1 a day. Covers web pages and videos with subtitles.
+- Free: 5 summaries in total, then you need Premium. Covers web pages and videos with subtitles.
 - Premium: €1.99 a month or €14.99 a year, including VAT. Adds PDFs and videos without subtitles. Up to 150 summaries a day and 300 minutes of audio a month. Cancel any time from the extension. Promo codes work at checkout.
 - Business: get in touch for a custom plan.
 

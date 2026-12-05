@@ -8,6 +8,12 @@ import assert from 'node:assert/strict';
 import { canUserSummarize, getEntitlement } from '../src/auth.mjs';
 import { getFreeTrial, getFreeLimit } from '../src/brands.mjs';
 
+// La quota ricorrente di default e' 0 (finite le prove serve Premium). Qui si prova il
+// meccanismo giornaliero, che resta attivabile dalla configurazione: lo si accende a 1.
+import { applyOverrides as __setPolicy } from '../src/policy.mjs';
+__setPolicy({ 'plan.free.dailySummaries': 1 });
+
+
 const future = new Date(Date.now() + 86400000).toISOString();
 const past = new Date(Date.now() - 86400000).toISOString();
 const u = (ent) => ({ id: 'u1', entitlements: { lemonsqueezer: ent } });

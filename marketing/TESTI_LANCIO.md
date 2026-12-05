@@ -44,7 +44,7 @@ Collegamento: https://chromewebstore.google.com/detail/lemonsqueezer/ganjpeaajkj
 I’m launching LemonSqueezer with a simple idea: the key points should be right there on the page you’re reading. Click “Summarize this page” and choose the language and how much detail you want. The summary also shows how much reading time you saved.
 
 Here’s how the plans work:
-Free: 5 trial summaries, then 1 per day. It covers web pages and videos with subtitles.
+Free: 5 summaries in total, then you need Premium. It covers web pages and videos with subtitles.
 Premium: €1.99/month or €14.99/year, VAT included. It adds PDFs and videos without subtitles, with caps of 150 summaries per day and 300 minutes of audio per month.
 Business: Get in touch if you need a custom plan.
 
